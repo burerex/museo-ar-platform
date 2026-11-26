@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MuseoAR · Lanzador Web Local (Cero Servidor)</title>
+  <link rel="stylesheet" href="../../public/css/styles.css" />
+</head>
+<body>
+  <main class="page-wrap" style="max-width: 780px; padding-top: 3rem;">
+    <section class="card" style="padding: 2rem;">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:1rem; flex-wrap:wrap; margin-bottom:1.25rem;">
+        <div>
+          <span class="brand-badge">Modo Local Estático · 0 Servidores Node</span>
+          <h1 style="font-size:1.65rem; font-weight:800; letter-spacing:-0.03em; margin-top:0.5rem;">
+            MuseoAR Studio · Acceso Directo Offline
+          </h1>
+          <p style="font-size:0.88rem; color:var(--muted); margin-top:0.35rem;">
+            Abre el portal, el Estudio AR, el Mapa o las vistas del sistema directamente desde tu navegador sin encender ningún servidor local en segundo plano.
+          </p>
+        </div>
+      </div>
+
+      <div class="alert alert-ok" style="margin-bottom:1.25rem;">
+        <strong>Nota sobre cámara física AR:</strong> Chrome/Safari restringen `getUserMedia()` en URLs `file://`. Para usar cámara física en escritorio sin servidor usa la App Nativa Mac (`versiones/1-version-mac/MuseoAR Studio.app`, que corre en `app://museoar/`), y en tu teléfono abre la versión HTTPS de Vercel.
+      </div>
+
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:0.75rem;">
+        <a href="../../public/index.html" class="btn btn-primary">Abrir Portal Principal</a>
+        <a href="../../public/superadmin.html" class="btn btn-secondary">Estudio AR &amp; Superadmin</a>
+        <a href="../../public/ar.html?museumId=museo-arqueologia-yuma-kasti" class="btn btn-secondary">Visor Yumá Kastí (Sim / AR)</a>
+        <a href="../../public/cazador.html" class="btn btn-secondary">Cazador de Promos 360°</a>
+        <a href="../../public/que-hacer.html" class="btn btn-secondary">Qué Hacer en Barquisimeto</a>
+        <a href="../../public/map.html" class="btn btn-secondary">Mapa Ciudad</a>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

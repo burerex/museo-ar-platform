@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Cazador de Promos · Sky AR 360° Vision</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    :root {
+      --island-bg: rgba(15, 23, 42, 0.88);
+      --glass-panel: rgba(255, 255, 255, 0.88);
+      --glass-border: rgba(255, 255, 255, 0.95);
+      --glass-shadow: 0 20px 48px rgba(15, 23, 42, 0.22), 0 2px 10px rgba(15, 23, 42, 0.08);
+      --accent: #007aff;
+      --accent-coral: #ff6b2c;
+      --accent-red: #e11d48;
+      --accent-gold: #f59e0b;
+      --accent-green: #10b981;
+      --text: #1d1d1f;
+      --muted: #64748b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', sans-serif;
+      background: #0f172a;
+      color: var(--text);
+      user-select: none;
+      touch-action: none;
+    }
+
+    /* Video de cámara trasera a pantalla completa */
+    #cameraVideo {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      object-fit: cover;
+      z-index: 1;
+      transform: translateZ(0);
+    }
+
+    /* Fondo degradado celestial de respaldo si no hay cámara activa */
+    #skyFallbackBg {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at 50% 20%, #4da0ff 0%, #1e3a8a 65%, #0f172a 100%);
+      z-index: 0;
+    }
+
+    /* Línea de Horizonte Artificial / Giroscopio HUD */
+    #artificialHorizon {
+      position: fixed;
+      top: 50%;
+      left: 0;
+      right: 0;
+      height: 1.5px;
+      background: linear-gradient(90deg, transparent 5%, rgba(255, 255, 255, 0.3) 30%, rgba(56, 189, 248, 0.8) 50%, rgba(255, 255, 255, 0.3) 70%, transparent 95%);
+      z-index: 5;
+      pointer-events: none;
+      transform-origin: center;
+      transition: opacity 0.2s ease;
+    }
+
+    /* Indicador flotante: "Mira hacia arriba" */
+    #tiltUpGuide {
+      position: fixed;
+      top: 60%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 25;
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      color: #ffffff;
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 800;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.4);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      animation: pulseGuide 2s infinite ease-in-out;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+
+    @keyframes pulseGuide {
+      0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0.95; }
+      50% { transform: translate(-50%, -56%) scale(1.04); opacity: 0.65; }
+    }
+
+    /* Escenario 3D para objetos flotantes en el cielo */
+    #skyStage {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      perspective: 1100px;
+      transform-style: preserve-3d;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    /* Cada objeto promocional 3D en el cielo (Corregido: top 0, left 0) */
+    .sky-promo-item {
+      position: absolute;
+      top: 0;
+      left: 0;
+      transform-style: preserve-3d;
+      will-change: transform, opacity;
+      cursor: pointer;
+      pointer-events: auto;
+      transition: opacity 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    /* Token volumétrico 3D flotante */
+    .sky-token-3d {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transform-style: preserve-3d;
+      filter: drop-shadow(0 24px 34px rgba(0, 0, 0, 0.48));
+      transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .sky-token-3d:active {
+      transform: scale(0.92);
+    }
+
+    /* Anillo de radar pulsante en la base */
+    .beacon-pulse-ring {
+      position: absolute;
+      bottom: -18px;
+      width: 100px;
+      height: 32px;
+      border-radius: 50%;
+      border: 3px solid rgba(255, 255, 255, 0.85);
+      background: radial-gradient(ellipse at center, rgba(225, 29, 72, 0.5) 0%, transparent 75%);
+      transform: rotateX(76deg);
+      animation: beaconPulse 2.4s ease-out infinite;
+      pointer-events: none;
+    }
+
+    @keyframes beaconPulse {
+      0% { transform: rotateX(76deg) scale(0.6); opacity: 0.9; }
+      100% { transform: rotateX(76deg) scale(2.2); opacity: 0; }
+    }
+
+    /* Pin 3D estilo gota volumétrica con gradiente y bisel */
+    .pin-3d-body {
+      position: relative;
+      width: 122px;
+      height: 140px;
+      transform-style: preserve-3d;
+      animation: floatHover 3.4s ease-in-out infinite alternate;
+    }
+
+    @keyframes floatHover {
+      0% { transform: translateY(0px) rotateY(-5deg) rotateX(2deg); }
+      100% { transform: translateY(-12px) rotateY(6deg) rotateX(-3deg); }
+    }
+
+    .pin-drop-shape {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      transform: translateX(-50%) rotate(-45deg);
+      border-radius: 50% 50% 50% 8%;
+      background: radial-gradient(circle at 32% 28%, #ff6b8b, var(--pin-color, #e11d48) 55%, #881337 100%);
+      border: 3.5px solid rgba(255, 255, 255, 0.75);
+      box-shadow:
+        inset 0 6px 14px rgba(255, 255, 255, 0.5),
+        inset 0 -10px 20px rgba(0, 0, 0, 0.35),
+        0 16px 28px rgba(0, 0, 0, 0.4);
+    }
+
+    .pin-window {
+      position: absolute;
+      top: 15%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 66%;
+      aspect-ratio: 1 / 1;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #ffffff 0%, #f1f5f9 70%, #cbd5e1 100%);
+      box-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: visible;
+      transform-style: preserve-3d;
+    }
+
+    /* Figura del producto rotando en perspectiva 3D */
+    .product-3d-elem {
+      width: 124%;
+      height: 124%;
+      object-fit: contain;
+      filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.35));
+      animation: spin3dPerspective 7s ease-in-out infinite;
+      transform-origin: center;
+    }
+
+    @keyframes spin3dPerspective {
+      0%, 100% { transform: scale(1) rotate(-4deg); }
+      50% { transform: scale(1.1) rotate(5deg); }
+    }
+
+    .emoji-3d-elem {
+      font-size: 3.2rem;
+      line-height: 1;
+      filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.3));
+      animation: spin3dPerspective 6s ease-in-out infinite;
+    }
+
+    /* Corona de Plan VIP */
+    .crown-vip-pill {
+      position: absolute;
+      top: -14px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: linear-gradient(135deg, #facc15, #f59e0b);
+      color: #3b1d00;
+      font-size: 0.64rem;
+      font-weight: 900;
+      padding: 3px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.45);
+      border: 1.5px solid #ffffff;
+      letter-spacing: 0.04em;
+    }
+
+    /* Etiqueta compacta centrada debajo del pin (Cero solapamiento lateral) */
+    .pin-smart-badge {
+      position: absolute;
+      top: 100%;
+      left: 50%;
+      transform: translateX(-50%) translateY(4px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      padding: 5px 10px;
+      border-radius: 14px;
+      border: 1.5px solid rgba(255, 255, 255, 0.4);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+      white-space: nowrap;
+      text-align: center;
+      max-width: 140px;
+    }
+
+    .badge-promo-head {
+      font-size: 1.15rem;
+      font-weight: 900;
+      color: #facc15;
+      line-height: 1;
+      letter-spacing: -0.02em;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
+    }
+
+    .badge-biz-name {
+      font-size: 0.65rem;
+      font-weight: 800;
+      color: #ffffff;
+      text-transform: uppercase;
+      max-width: 120px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 1px;
+    }
+
+    .badge-price-dist {
+      margin-top: 2px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.62rem;
+      font-weight: 800;
+    }
+
+    .badge-price-val {
+      color: #10b981;
+      font-weight: 900;
+    }
+
+    .badge-dist-val {
+      color: #fde047;
+    }
+
+    .badge-tap-hint {
+      font-size: 0.56rem;
+      font-weight: 800;
+      color: #ffffff;
+      background: rgba(0, 122, 255, 0.85);
+      padding: 1px 7px;
+      border-radius: 999px;
+      margin-top: 3px;
+    }
+
+    /* Menú Holográfico Desplegado en el Aire */
+    .air-unfolded-card {
+      position: absolute;
+      top: 100%;
+      left: 50%;
+      transform: translateX(-50%) translateY(8px);
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: saturate(180%) blur(24px);
+      -webkit-backdrop-filter: saturate(180%) blur(24px);
+      border-radius: 22px;
+      padding: 14px;
+      width: 256px;
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.4), 0 2px 8px rgba(0, 0, 0, 0.12);
+      border: 2px solid rgba(255, 255, 255, 0.95);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 60;
+      animation: popInCard 0.26s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes popInCard {
+      from { opacity: 0; transform: translateX(-50%) translateY(18px) scale(0.88); }
+      to { opacity: 1; transform: translateX(-50%) translateY(8px) scale(1); }
+    }
+
+    .unfolded-title {
+      font-size: 0.9rem;
+      font-weight: 900;
+      color: #1d1d1f;
+      line-height: 1.2;
+    }
+
+    .unfolded-sub {
+      font-size: 0.74rem;
+      color: #64748b;
+      line-height: 1.2;
+    }
+
+    .unfolded-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      padding: 8px 12px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      border: none;
+      cursor: pointer;
+      text-decoration: none;
+      transition: transform 0.12s ease;
+    }
+
+    .unfolded-btn:active {
+      transform: scale(0.96);
+    }
+
+    .btn-now, .btn-order, .btn-menu {
+      background: linear-gradient(180deg, #fef08a 0%, #facc15 50%, #eab308 100%);
+      color: #7c2d12;
+      border: 2px solid #ffffff;
+      box-shadow: 0 4px 12px rgba(234, 179, 8, 0.4), inset 0 1px 2px rgba(255, 255, 255, 0.8);
+      font-weight: 900;
+      letter-spacing: 0.02em;
+    }
+
+    .btn-now:hover, .btn-order:hover, .btn-menu:hover {
+      background: linear-gradient(180deg, #fffbeb 0%, #fde047 50%, #f59e0b 100%);
+      transform: scale(1.02);
+    }
+
+    .unfolded-close {
+      position: absolute;
+      top: -8px;
+      right: -8px;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #1d1d1f;
+      color: #ffffff;
+      border: 2px solid #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    /* DYNAMIC ISLAND & NATIVE TOP NOTCH (Estilo iOS 18 / VisionOS) */
+    .top-notch-hud {
+      position: fixed;
+      top: 10px;
+      left: 12px;
+      right: 12px;
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .top-notch-hud > * { pointer-events: auto; }
+
+    .dynamic-island-pill {
+      background: var(--island-bg);
+      backdrop-filter: blur(28px) saturate(180%);
+      -webkit-backdrop-filter: blur(28px) saturate(180%);
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
+      border-radius: 999px;
+      padding: 6px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.35);
+      color: #ffffff;
+    }
+
+    .island-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .radar-orbit-box {
+      position: relative;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: rgba(0, 0, 0, 0.5);
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      flex-shrink: 0;
+    }
+
+    .radar-scanner-beam {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: conic-gradient(from 0deg, rgba(0, 122, 255, 0.6) 0deg, transparent 55deg, transparent 360deg);
+      animation: radarTurn 2.8s linear infinite;
+    }
+
+    @keyframes radarTurn {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .radar-center-pin {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #ffffff;
+      transform: translate(-50%, -50%);
+    }
+
+    .radar-blip-dot {
+      position: absolute;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 0 6px currentColor;
+    }
+
+    .island-meta {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .island-title {
+      font-size: 0.86rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .island-sub {
+      font-size: 0.7rem;
+      color: #94a3b8;
+      font-weight: 600;
+    }
+
+    .island-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .native-pill-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-decoration: none;
+    }
+
+    .native-pill-btn:active {
+      transform: scale(0.94);
+      background: rgba(255, 255, 255, 0.25);
+    }
+
+    .native-pill-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      box-shadow: 0 4px 14px rgba(0, 122, 255, 0.45);
+    }
+
+    /* PANEL FLOTANTE DE CONTROLES NATIVOS (Tools Drawer) */
+    .floating-tools-card {
+      background: var(--glass-panel);
+      backdrop-filter: saturate(180%) blur(24px);
+      -webkit-backdrop-filter: saturate(180%) blur(24px);
+      border: 1.5px solid var(--glass-border);
+      border-radius: 22px;
+      padding: 10px 14px;
+      box-shadow: var(--glass-shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+      transform-origin: top center;
+    }
+
+    .floating-tools-card.collapsed {
+      opacity: 0;
+      transform: translateY(-14px) scale(0.96);
+      pointer-events: none;
+      max-height: 0;
+      padding: 0;
+      margin: 0;
+      overflow: hidden;
+      border: none;
+    }
+
+    /* COACHMARK TOAST TEMPORAL (Aparece y se quita solo) */
+    .coachmark-toast {
+      position: fixed;
+      top: 68px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 50;
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: saturate(180%) blur(20px);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      color: #ffffff;
+      padding: 9px 18px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+      pointer-events: none;
+      transition: opacity 0.4s ease, transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+      animation: coachmarkPop 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes coachmarkPop {
+      from { opacity: 0; transform: translate(-50%, -10px) scale(0.92); }
+      to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+    }
+
+    /* Selector de distancia por segmentos */
+    .segmented-dist-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .segment-btn {
+      flex: 1;
+      padding: 6px 2px;
+      border-radius: 10px;
+      background: #f1f5f9;
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: #475569;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.14s ease;
+    }
+
+    .segment-btn.active {
+      background: var(--text);
+      color: #ffffff;
+      border-color: var(--text);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+    }
+
+    .slider-row {
+      display: grid;
+      grid-template-columns: 110px 1fr 50px;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .slider-label {
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .slider-val {
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: var(--accent);
+      text-align: right;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 3px;
+      background: rgba(15, 23, 42, 0.12);
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2px solid var(--accent);
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.25);
+      cursor: pointer;
+    }
+
+    /* Riel de Rubros */
+    .cats-rail {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+
+    .cats-rail::-webkit-scrollbar { display: none; }
+
+    .cat-pill {
+      white-space: nowrap;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: #ffffff;
+      color: #334155;
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+      transition: all 0.15s ease;
+    }
+
+    .cat-pill.active {
+      background: var(--text);
+      color: #ffffff;
+      border-color: var(--text);
+    }
+
+    /* CINTILLO PUBLICITARIO INFERIOR GEOLOCALIZADO */
+    .bottom-dock-wrap {
+      position: fixed;
+      bottom: 12px;
+      left: 12px;
+      right: 12px;
+      z-index: 35;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    .bottom-dock-wrap > * { pointer-events: auto; }
+
+    .sponsor-dock {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: saturate(180%) blur(24px);
+      -webkit-backdrop-filter: saturate(180%) blur(24px);
+      border: 1.5px solid var(--glass-border);
+      border-radius: 999px;
+      padding: 8px 16px;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.22);
+    }
+
+    .dock-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+
+    .dock-badge {
+      background: linear-gradient(135deg, #facc15, #f59e0b);
+      color: #3b1d00;
+      font-size: 0.62rem;
+      font-weight: 900;
+      padding: 3px 8px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    .dock-text {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #1e293b;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .dock-cta {
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 0.74rem;
+      font-weight: 800;
+      padding: 6px 14px;
+      border-radius: 999px;
+      text-decoration: none;
+      flex-shrink: 0;
+    }
+
+    /* MODAL DE MENÚ COMPLETO + PEDIDO + PAGOMASTER */
+    .sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      z-index: 100;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      transition: opacity 0.25s ease;
+    }
+
+    .sheet-modal {
+      width: 100%;
+      max-width: 520px;
+      max-height: 85vh;
+      background: #ffffff;
+      border-radius: 28px 28px 0 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 -16px 40px rgba(0, 0, 0, 0.25);
+      animation: sheetSlideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes sheetSlideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+
+    .sheet-header {
+      padding: 16px 20px 12px;
+      border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+      position: relative;
+    }
+
+    .sheet-drag-handle {
+      width: 44px;
+      height: 5px;
+      border-radius: 3px;
+      background: rgba(15, 23, 42, 0.18);
+      margin: 0 auto 12px;
+    }
+
+    .sheet-body {
+      padding: 16px 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .menu-item-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px;
+      border-radius: 14px;
+      background: #f8fafc;
+      border: 1px solid rgba(15, 23, 42, 0.06);
+    }
+
+    .sheet-footer {
+      padding: 14px 20px calc(14px + env(safe-area-inset-bottom, 0px));
+      border-top: 1px solid rgba(15, 23, 42, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: #f8fafc;
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <!-- Fondo celestial y cámara -->
+  <div id="skyFallbackBg"></div>
+  <video id="cameraVideo" autoplay playsinline muted></video>
+
+  <!-- Línea de Horizonte Artificial & Guía de Inclinación -->
+  <div id="artificialHorizon"></div>
+  <div id="tiltUpGuide" class="hidden">
+    <span>⬆️</span>
+    <span>Apunta la cámara hacia el cielo</span>
+  </div>
+
+  <!-- Escenario 3D de objetos flotando en el cielo -->
+  <div id="skyStage"></div>
+
+  <!-- DYNAMIC ISLAND TOP NOTCH -->
+  <header class="top-notch-hud">
+    <div class="dynamic-island-pill">
+      <div class="island-left">
+        <!-- Mini Radar 360° -->
+        <div class="radar-orbit-box">
+          <div class="radar-scanner-beam"></div>
+          <div class="radar-center-pin"></div>
+          <div id="radarDotsContainer"></div>
+        </div>
+        <div class="island-meta">
+          <div class="island-title">
+            <span id="headingText">🧭 0° Norte</span>
+            <span id="pitchAngleText" style="font-size:0.68rem; opacity:0.8; font-weight:700;">· 📐 18°</span>
+          </div>
+          <div class="island-sub" id="gpsStatusSub">📍 Barquisimeto · Nueva Segovia</div>
+        </div>
+      </div>
+
+      <div class="island-actions">
+        <button type="button" id="toggleToolsDrawerBtn" class="native-pill-btn" style="background:rgba(255,255,255,0.18); border-color:rgba(255,255,255,0.3); font-weight:700;" title="Abrir / Ocultar Filtros y Rubros">
+          Filtros
+        </button>
+        <button type="button" id="mapModalToggleBtn" class="native-pill-btn" title="Ver mapa 2D de comercios">
+          Mapa
+        </button>
+        <button type="button" id="soundToggleBtn" class="native-pill-btn" title="Silenciar / Activar sonido">
+          Audio
+        </button>
+        <button type="button" id="calibrateBtn" class="native-pill-btn" title="Centrar el horizonte a tu vista actual">
+          Calibrar
+        </button>
+        <button type="button" id="cazadorHelpBtn" class="native-pill-btn" title="Guía de uso">
+          Guía
+        </button>
+        <a href="./que-hacer.html" class="native-pill-btn" style="background:#ffffff; color:#09090b; border-color:#ffffff;" title="Ver qué hacer en Barquisimeto">
+          Qué Hacer
+        </a>
+        <a href="./index.html" class="native-pill-btn" style="padding:6px 10px;" aria-label="Cerrar">✕</a>
+      </div>
+    </div>
+
+    <!-- PANEL FLOTANTE DE HERRAMIENTAS NATIVAS (COLAPSABLE) -->
+    <div id="toolsDrawer" class="floating-tools-card collapsed">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <span style="font-size:0.75rem; font-weight:900; color:#1e293b; text-transform:uppercase; letter-spacing:0.04em;">🎛️ Filtros de Búsqueda y Rubros</span>
+        <button type="button" id="closeToolsDrawerBtn" style="background:#f1f5f9; border:none; width:26px; height:26px; border-radius:50%; font-size:0.78rem; font-weight:800; cursor:pointer;">✕</button>
+      </div>
+
+      <!-- Buscador de Productos y Locales en Vivo -->
+      <div style="display:flex; align-items:center; gap:8px;">
+        <input type="text" id="productSearchInput" placeholder="🔍 Buscar producto o local (smash, sushi, café, 2x1)..." style="flex:1; padding:7px 12px; border-radius:12px; border:1px solid rgba(15,23,42,0.12); font-size:0.75rem; background:#ffffff; color:#1e293b; outline:none;" />
+        <span id="filteredCountBadge" style="font-size:0.7rem; font-weight:800; color:#007aff; white-space:nowrap;">Cargando...</span>
+      </div>
+
+      <!-- Selector de Distancia por Segmentos Rápidos -->
+      <div class="segmented-dist-row" id="distSegmentsBar">
+        <button type="button" class="segment-btn" data-dist="300">300m</button>
+        <button type="button" class="segment-btn" data-dist="1000">1 km</button>
+        <button type="button" class="segment-btn active" data-dist="5000">5 km</button>
+        <button type="button" class="segment-btn" data-dist="15000">15 km</button>
+        <button type="button" class="segment-btn" data-dist="999999">Max</button>
+      </div>
+
+      <!-- Slider de Tamaño 3D -->
+      <div class="slider-row">
+        <span class="slider-label">📐 Tamaño 3D</span>
+        <input type="range" id="sizeScaleInput" min="0.5" max="2.5" step="0.1" value="1.0" />
+        <span class="slider-val" id="sizeScaleVal">1.0x</span>
+      </div>
+
+      <!-- Riel de Rubros Reales -->
+      <div class="cats-rail" id="catsRail"></div>
+    </div>
+  </header>
+
+  <!-- TOAST DE INDICACIONES TEMPORALES (COACHMARKS FLOTANTES) -->
+  <div id="coachmarkToast" class="coachmark-toast hidden"></div>
+
+  <!-- DOCK PUBLICITARIO INFERIOR GEOLOCALIZADO -->
+  <div class="bottom-dock-wrap">
+    <div class="sponsor-dock" id="bottomSponsorDock">
+      <div class="dock-left">
+        <span class="dock-badge" id="dockBadge">DESTACADO</span>
+        <span class="dock-text" id="dockText">Cargando aliados locales...</span>
+      </div>
+      <a href="./cazador.html" class="dock-cta" id="dockCta">Ver Oferta</a>
+    </div>
+  </div>
+
+  <!-- MODAL DE MAPA 2D EN PANTALLA (SIN SALIR DE LA APP) -->
+  <div id="mapModalBackdrop" class="sheet-backdrop hidden">
+    <div class="sheet-modal" style="height:86vh; max-height:86vh; max-width:620px;">
+      <div class="sheet-header" style="display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <strong style="font-size:0.96rem; color:#0f172a;">🗺️ Mapa de Comercios y Mi Ubicación</strong>
+          <p id="mapModalSubtitle" style="font-size:0.74rem; color:#64748b;">Tu posición GPS y los locales cercanos</p>
+        </div>
+        <button type="button" id="closeMapModalBtn" style="background:#f1f5f9; border:none; width:34px; height:34px; border-radius:50%; font-size:1.1rem; cursor:pointer;">✕</button>
+      </div>
+      <div style="flex:1; position:relative; min-height:300px;">
+        <div id="cazadorLeafletMap" style="position:absolute; inset:0; width:100%; height:100%;"></div>
+      </div>
+      <div style="padding:10px 16px; background:#f8fafc; border-top:1px solid rgba(15,23,42,0.08); display:flex; justify-content:space-between; align-items:center;">
+        <span style="font-size:0.74rem; color:#64748b;">Toca un pin para ver su menú</span>
+        <button type="button" id="recenterUserMapBtn" class="native-pill-btn" style="background:#007aff; color:#fff; border-color:#007aff;">
+          📍 Centrar en Mí
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE BIENVENIDA / EXPLICACIÓN Y PERMISOS -->
+  <div id="cazadorIntroModal" class="sheet-backdrop hidden">
+    <div class="sheet-modal" style="max-height:90vh; border-radius:28px 28px 0 0; max-width:480px;">
+      <div class="sheet-header">
+        <div class="sheet-drag-handle"></div>
+        <div style="text-align:center;">
+          <span class="dock-badge" style="background:linear-gradient(135deg, #007aff, #5856d6); color:#fff;">✨ REALIDAD AUMENTADA 360°</span>
+          <h2 style="font-size:1.25rem; font-weight:900; margin-top:6px;">Cazador de Promociones & Turismo</h2>
+          <p style="font-size:0.78rem; color:#64748b; margin-top:2px;">Gira tu teléfono mirando al cielo para cazar ofertas en 3D flotando en el aire</p>
+        </div>
+      </div>
+      <div class="sheet-body" style="gap:10px;">
+        <div style="display:flex; align-items:center; gap:12px; padding:10px; background:#f8fafc; border-radius:16px;">
+          <span style="font-size:1.8rem;">🧭</span>
+          <div>
+            <strong style="font-size:0.84rem; color:#0f172a;">1. Gira 360° Mirando al Cielo</strong>
+            <p style="font-size:0.74rem; color:#64748b;">Las figuras 3D flotan sobre el horizonte guiadas por tu brújula y GPS real.</p>
+          </div>
+        </div>
+        <div style="display:flex; align-items:center; gap:12px; padding:10px; background:#f8fafc; border-radius:16px;">
+          <span style="font-size:1.8rem;">🍔</span>
+          <div>
+            <strong style="font-size:0.84rem; color:#0f172a;">2. Pines 3D Limpios sin Desorden</strong>
+            <p style="font-size:0.74rem; color:#64748b;">Verás los pines flotando limpios en el aire. Sin menús atravesados en tu vista.</p>
+          </div>
+        </div>
+        <div style="display:flex; align-items:center; gap:12px; padding:10px; background:#f8fafc; border-radius:16px;">
+          <span style="font-size:1.8rem;">👆</span>
+          <div>
+            <strong style="font-size:0.84rem; color:#0f172a;">3. Toca la Promo para Ver la Carta</strong>
+            <p style="font-size:0.74rem; color:#64748b;">Al presionar sobre una promo se abre aquí mismo en pantalla su menú, precios y opciones de compra sin salirte de la app.</p>
+          </div>
+        </div>
+        <div style="display:flex; align-items:center; gap:12px; padding:10px; background:#f8fafc; border-radius:16px;">
+          <span style="font-size:1.8rem;">🛰️</span>
+          <div>
+            <strong style="font-size:0.84rem; color:#0f172a;">4. Distancia y Rumbo Exactos a Ti</strong>
+            <p style="font-size:0.74rem; color:#64748b;">Calcula metros y kilómetros desde tu ubicación satelital en tiempo real.</p>
+          </div>
+        </div>
+
+        <!-- Patrocinantes en el inicio -->
+        <div style="padding:10px 14px; background:#fffbeb; border:1px solid #fde68a; border-radius:16px;">
+          <div style="font-size:0.68rem; font-weight:800; color:#92400e; text-transform:uppercase;">🌟 Patrocinantes Destacados</div>
+          <div style="font-size:0.78rem; font-weight:700; color:#b45309; margin-top:2px;">
+            Hamburguesas Pertutti 2x1 · MiPedidoDigital.online · PagoMaster
+          </div>
+        </div>
+      </div>
+      <div class="sheet-footer">
+        <button type="button" id="startCazadorWithPermissionsBtn" class="btn btn-primary btn-block" style="padding:14px; font-size:0.96rem; font-weight:900; background:linear-gradient(135deg, #007aff, #5856d6); border:none; border-radius:999px; color:#fff; cursor:pointer;">
+          🚀 Activar Cámara y GPS (Comenzar)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE MENÚ COMPLETO + PEDIDO + PAGOMASTER -->
+  <div id="sheetBackdrop" class="sheet-backdrop hidden">
+    <div class="sheet-modal">
+      <div class="sheet-header">
+        <div class="sheet-drag-handle"></div>
+        <div style="display:flex; justify-content:space-between; align-items:start;">
+          <div>
+            <span id="sheetBadge" class="dock-badge" style="display:inline-block; margin-bottom:4px;">👑 DESTACADO VIP</span>
+            <h2 id="sheetTitle" style="font-size:1.15rem; font-weight:900;">Hamburguesas Pertutti</h2>
+            <p id="sheetSub" style="font-size:0.78rem; color:#64748b; margin-top:2px;">Urb. Nueva Segovia · 📍 240 m</p>
+          </div>
+          <button type="button" id="closeSheetBtn" style="background:#f1f5f9; border:none; width:32px; height:32px; border-radius:50%; font-size:1rem; cursor:pointer;">✕</button>
+        </div>
+      </div>
+
+      <div class="sheet-body">
+        <div id="sheetMenuItemsList" style="display:flex; flex-direction:column; gap:8px;"></div>
+
+        <!-- Carrito acumulado -->
+        <div id="cartBox" class="hidden" style="padding:12px; border-radius:14px; background:#ecfdf5; border:1px solid #a7f3d0;">
+          <div style="display:flex; justify-content:space-between; font-weight:800; font-size:0.92rem; color:#065f46;">
+            <span>🛒 Tu Pedido:</span>
+            <span id="cartTotalText">$0.00</span>
+          </div>
+          <p id="cartItemsText" style="font-size:0.78rem; color:#047857; margin-top:4px;"></p>
+        </div>
+
+        <!-- PagoMaster Box -->
+        <div id="pagoMasterBox" class="hidden" style="padding:12px; border-radius:14px; background:#eff6ff; border:1px solid #bfdbfe;">
+          <strong style="color:#1e40af; font-size:0.86rem;">💳 Pago Inmediato con PagoMaster</strong>
+          <p id="pagoMasterDetails" style="font-size:0.78rem; color:#1d4ed8; margin-top:4px;"></p>
+          <button type="button" id="confirmPagoMasterBtn" style="margin-top:8px; width:100%; padding:9px; border-radius:999px; background:#2563eb; color:#fff; font-weight:800; border:none; cursor:pointer;">
+            Confirmar y Enviar Comprobante por WhatsApp
+          </button>
+        </div>
+      </div>
+
+      <div class="sheet-footer">
+        <a id="btnMiPedido" href="https://MiPedidoDigital.online" target="_blank" rel="noopener" class="unfolded-btn btn-order">
+          🛍️ Pedir en MiPedidoDigital.online
+        </a>
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
+          <a id="btnWhatsApp" href="#" target="_blank" rel="noopener" class="unfolded-btn btn-now" style="background:#22c55e; color:#fff; border-color:#fff;">
+            💬 WhatsApp Directo
+          </a>
+          <button type="button" id="btnPagoMaster" class="unfolded-btn" style="background:#0284c7; color:#fff;">
+            💳 Pagar PagoMaster
+          </button>
+        </div>
+        <a id="btnMaps" href="#" target="_blank" rel="noopener" class="unfolded-btn btn-menu">
+          🗺️ Ir Ahora Mismo (Google Maps)
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <script src="./js/offline-seed.js"></script>
+  <script src="./js/data-client.js"></script>
+  <script src="./js/cazador.js"></script>
+</body>
+</html>

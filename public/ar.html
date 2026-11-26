@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Escáner Espacial WebAR · MuseoAR</title>
+  <link rel="manifest" href="./manifest.json" />
+  <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --hud-dark: rgba(9, 9, 11, 0.78);
+      --hud-border: rgba(255, 255, 255, 0.14);
+      --hud-text: #f4f4f5;
+      --hud-muted: #a1a1aa;
+      --surface-light: rgba(255, 255, 255, 0.96);
+      --ink: #09090b;
+      --accent: #2563eb;
+      --gold: #f59e0b;
+      --ok: #10b981;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #09090b;
+      color: var(--hud-text);
+    }
+
+    #sceneContainer {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 1;
+    }
+
+    #sceneContainer a-scene,
+    #sceneContainer canvas.a-canvas,
+    #airCameraFeed {
+      position: fixed !important;
+      inset: 0 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+    }
+
+    #airCameraFeed { object-fit: cover; z-index: 0; }
+
+    /* Retícula central minimalista estilo cámara Leica / Apple Pro */
+    .reticle-frame {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      width: min(64vw, 270px);
+      height: min(64vw, 270px);
+      transform: translate(-50%, -56%);
+      pointer-events: none;
+      z-index: 18;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    .reticle-corner {
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      border-color: rgba(255, 255, 255, 0.55);
+      border-style: solid;
+      border-width: 0;
+    }
+    .rc-tl { top: 0; left: 0; border-top-width: 2px; border-left-width: 2px; border-top-left-radius: 10px; }
+    .rc-tr { top: 0; right: 0; border-top-width: 2px; border-right-width: 2px; border-top-right-radius: 10px; }
+    .rc-bl { bottom: 0; left: 0; border-bottom-width: 2px; border-left-width: 2px; border-bottom-left-radius: 10px; }
+    .rc-br { bottom: 0; right: 0; border-bottom-width: 2px; border-right-width: 2px; border-bottom-right-radius: 10px; }
+
+    /* HUD Superior Minimalista */
+    .ar-topbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.75rem 0.9rem;
+      background: linear-gradient(to bottom, rgba(9, 9, 11, 0.65), transparent);
+      pointer-events: none;
+    }
+
+    .ar-topbar > * { pointer-events: auto; }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .hud-btn, .hud-select {
+      background: var(--hud-dark);
+      color: var(--hud-text);
+      border: 1px solid var(--hud-border);
+      border-radius: 10px;
+      padding: 0.45rem 0.78rem;
+      font-size: 0.78rem;
+      font-weight: 600;
+      font-family: inherit;
+      backdrop-filter: saturate(180%) blur(18px);
+      -webkit-backdrop-filter: saturate(180%) blur(18px);
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .hud-btn:hover {
+      background: rgba(24, 24, 27, 0.92);
+    }
+
+    .hud-btn.active {
+      background: #ffffff;
+      color: var(--ink);
+      border-color: #ffffff;
+    }
+
+    .fullscreen-hint {
+      position: fixed;
+      top: 3.7rem;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 25;
+      background: var(--hud-dark);
+      border: 1px solid var(--hud-border);
+      padding: 0.38rem 0.95rem;
+      border-radius: 9999px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: #e4e4e7;
+      pointer-events: none;
+      white-space: nowrap;
+      backdrop-filter: blur(14px);
+      transition: opacity 0.25s;
+    }
+
+    .quiet-banner {
+      position: fixed;
+      top: 5.9rem;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 35;
+      background: rgba(180, 83, 9, 0.92);
+      color: #ffffff;
+      padding: 0.38rem 0.95rem;
+      border-radius: 9999px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      text-align: center;
+      max-width: 92vw;
+    }
+
+    .ceremony-pause-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: rgba(9, 9, 11, 0.84);
+      backdrop-filter: blur(18px);
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 1.5rem;
+      gap: 0.9rem;
+    }
+
+    .modal-card-white {
+      background: #ffffff;
+      color: var(--ink);
+      border-radius: 16px;
+      padding: 20px;
+      width: 92%;
+      max-width: 390px;
+      text-align: left;
+      border: 1px solid #e4e4e7;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+
+    .modal-card-white .hud-btn,
+    .modal-card-white .hud-select {
+      background: #f4f4f5;
+      color: var(--ink);
+      border-color: #e4e4e7;
+    }
+
+    .modal-card-white .hud-btn.active {
+      background: var(--ink);
+      color: #ffffff;
+      border-color: var(--ink);
+    }
+
+    .toast {
+      position: fixed;
+      top: 3.9rem;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 60;
+      background: var(--ok);
+      color: #ffffff;
+      padding: 0.42rem 0.95rem;
+      border-radius: 9999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      box-shadow: 0 10px 24px rgba(16, 185, 129, 0.3);
+    }
+
+    .ar-dock {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 45;
+      padding: 0.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      max-width: 680px;
+      margin: 0 auto;
+      pointer-events: none;
+    }
+
+    .ar-dock > * { pointer-events: auto; }
+
+    /* Subtítulos accesibles de alto contraste (WCAG AAA) */
+    .subtitle-box {
+      background: rgba(9, 9, 11, 0.92);
+      border: 1px solid rgba(245, 158, 11, 0.65);
+      border-radius: 14px;
+      padding: 0.8rem 1rem;
+      color: #ffffff;
+      backdrop-filter: blur(18px);
+    }
+
+    .subtitle-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.35rem;
+      font-size: 0.7rem;
+      color: #fbbf24;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+
+    .visual-pulse {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #10b981;
+      margin-right: 0.35rem;
+      animation: pulse 1.2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(1.3); }
+    }
+
+    .subtitle-text { line-height: 1.45; font-weight: 500; font-size: 0.96rem; color: #f4f4f5; }
+    .subtitle-text.size-normal { font-size: 0.9rem; }
+    .subtitle-text.size-large { font-size: 1.08rem; }
+    .subtitle-text.size-xlarge { font-size: 1.28rem; }
+
+    .subtitle-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 0.5rem;
+      gap: 0.5rem;
+    }
+
+    .info-panel {
+      background: var(--surface-light);
+      backdrop-filter: saturate(180%) blur(20px);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      border-radius: 16px;
+      padding: 0.9rem 1rem;
+      color: var(--ink);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.25);
+    }
+
+    .info-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.45rem;
+      flex-wrap: wrap;
+    }
+
+    .info-title { font-size: 0.95rem; font-weight: 700; color: var(--ink); }
+
+    .audio-controls { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
+
+    .audio-controls .hud-btn {
+      background: var(--ink);
+      color: #ffffff;
+      border-color: var(--ink);
+    }
+
+    .audio-controls .hud-btn.btn-secondary-light {
+      background: #f4f4f5;
+      color: var(--ink);
+      border-color: #e4e4e7;
+    }
+
+    .menu-buttons { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.5rem; }
+
+    .menu-chip {
+      background: #f4f4f5;
+      border: 1px solid #e4e4e7;
+      color: var(--ink);
+      border-radius: 8px;
+      padding: 0.38rem 0.72rem;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .menu-chip.selected {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: #ffffff;
+    }
+
+    .menu-detail-card {
+      margin-top: 0.5rem;
+      padding: 0.65rem 0.85rem;
+      border-radius: 10px;
+      background: #f4f4f5;
+      border: 1px solid #e4e4e7;
+      font-size: 0.82rem;
+      color: #27272a;
+      line-height: 1.45;
+    }
+
+    .sim-bar {
+      background: var(--hud-dark);
+      border: 1px solid var(--hud-border);
+      border-radius: 12px;
+      padding: 0.5rem 0.8rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      backdrop-filter: blur(16px);
+    }
+
+    #loadingOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: #0b0e14;
+      color: #f4f4f5;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 1.5rem;
+      gap: 0.85rem;
+    }
+
+    .spinner {
+      width: 36px;
+      height: 36px;
+      border: 3px solid rgba(255, 255, 255, 0.14);
+      border-top-color: #ffffff;
+      border-radius: 50%;
+      animation: spin 0.85s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <!-- Pausa por Ceremonia -->
+  <div id="ceremonyPauseOverlay" class="ceremony-pause-overlay hidden">
+    <h2 id="ceremonyPauseTitle">Actividad litúrgica en curso</h2>
+    <p id="ceremonyPauseMsg" style="max-width: 420px; color: #a1a1aa; font-size: 0.9rem;"></p>
+    <div style="display:flex; gap:0.5rem; flex-wrap:wrap; justify-content:center; margin-top:0.5rem;">
+      <a href="./map.html" class="hud-btn active">Explorar otros sitios</a>
+      <a href="./index.html" class="hud-btn">Inicio</a>
+    </div>
+  </div>
+
+  <!-- Pantalla de Carga -->
+  <div id="loadingOverlay">
+    <div class="spinner" id="loaderSpinner"></div>
+    <h2 id="loaderTitle" style="font-size:1.1rem; font-weight:700;">Iniciando escáner espacial WebAR</h2>
+    <p id="loaderDesc" style="max-width: 420px; font-size: 0.84rem; color: #a1a1aa;"></p>
+    <div id="loaderActions" class="hidden" style="display:flex; gap:0.5rem; flex-wrap:wrap; justify-content:center; margin-top:0.4rem;">
+      <button type="button" id="compileNowBtn" class="hud-btn active hidden">Compilar Objetivos (.mind)</button>
+      <a id="fallbackAirBtn" href="./ar.html?air=1" class="hud-btn">Ver en el Aire</a>
+      <a id="fallbackSimBtn" href="./ar.html?sim=1" class="hud-btn">Modo Simulador</a>
+      <a href="./superadmin.html" class="hud-btn">Abrir Estudio AR</a>
+    </div>
+  </div>
+
+  <!-- Retícula de Encuadre -->
+  <div id="reticleFrame" class="reticle-frame">
+    <span class="reticle-corner rc-tl"></span>
+    <span class="reticle-corner rc-tr"></span>
+    <span class="reticle-corner rc-bl"></span>
+    <span class="reticle-corner rc-br"></span>
+  </div>
+
+  <!-- HUD Superior Minimalista -->
+  <header class="ar-topbar">
+    <div class="hud-group">
+      <a href="./index.html" class="hud-btn">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+        <span>Inicio</span>
+      </a>
+      <a href="./map.html" class="hud-btn">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/></svg>
+        <span>Mapa</span>
+      </a>
+    </div>
+    <div class="hud-group">
+      <select id="langSelect" class="hud-select" aria-label="Idioma">
+        <option value="es">ES</option>
+        <option value="en">EN</option>
+        <option value="pt">PT</option>
+      </select>
+      <button type="button" id="toggleSubtitlesBtn" class="hud-btn active" title="Subtítulos accesibles">CC</button>
+      <button type="button" id="optionsModalBtn" class="hud-btn" title="Opciones del escáner">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Modal Opciones Avanzadas -->
+  <div id="arOptionsModal" class="ceremony-pause-overlay hidden" style="z-index:95;">
+    <div class="modal-card-white">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <strong style="font-size:1rem;">Opciones del Escáner AR</strong>
+        <button type="button" id="closeArOptionsBtn" class="hud-btn" style="padding:4px 9px;">✕</button>
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:12px;">
+        <div>
+          <label style="font-size:0.72rem; font-weight:700; color:#71717a; text-transform:uppercase;">Sala o Zona</label>
+          <select id="zoneSelect" class="hud-select" style="width:100%; margin-top:4px;" aria-label="Sala o Zona"></select>
+        </div>
+
+        <div>
+          <label style="font-size:0.72rem; font-weight:700; color:#71717a; text-transform:uppercase;">Tamaño de Subtítulos</label>
+          <div style="margin-top:4px;">
+            <button type="button" id="fontSizeBtn" class="hud-btn" style="width:100%; justify-content:center;">Tamaño: A+</button>
+          </div>
+        </div>
+
+        <div style="border-top:1px solid #e4e4e7; padding-top:10px; margin-top:2px;">
+          <label style="font-size:0.72rem; font-weight:700; color:#71717a; text-transform:uppercase;">Modos de Visualización</label>
+          <div style="display:flex; flex-direction:column; gap:6px; margin-top:6px;">
+            <button type="button" id="toggleAirBtn" class="hud-btn" style="width:100%; justify-content:center;">Proyectar en el Aire (Sin Marcador)</button>
+            <button type="button" id="toggleModeBtn" class="hud-btn" style="width:100%; justify-content:center;">Activar Modo Simulador 3D</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="pointsToast" class="toast hidden">+50 puntos acumulados</div>
+  <div id="fullscreenHint" class="fullscreen-hint">Apunta con tu cámara hacia la obra o pieza sobre la mesa</div>
+  <div id="quietBanner" class="quiet-banner hidden">Modo Silencio Litúrgico Activo</div>
+
+  <video id="airCameraFeed" class="hidden" autoplay playsinline muted></video>
+  <div id="sceneContainer"></div>
+
+  <!-- Dock Inferior -->
+  <section class="ar-dock">
+    <div id="simBar" class="sim-bar hidden">
+      <span id="simBarLabel" style="font-size: 0.76rem; color: #fbbf24; font-weight: 700;">Modo Simulador</span>
+      <select id="simTargetSelect" class="hud-select" style="flex: 1; min-width: 180px;"></select>
+    </div>
+
+    <div id="subtitleBox" class="subtitle-box hidden" role="region" aria-live="polite" aria-label="Subtítulos de la obra">
+      <div class="subtitle-header">
+        <div>
+          <span id="audioPulse" class="visual-pulse hidden"></span>
+          <span id="subtitleLabel">Subtítulos Accesibles (ES)</span>
+        </div>
+        <span id="subtitleCounter">1 / 1</span>
+      </div>
+      <div id="subtitleText" class="subtitle-text size-large"></div>
+      <div class="subtitle-nav">
+        <button type="button" id="prevCueBtn" class="hud-btn">Anterior</button>
+        <button type="button" id="nextCueBtn" class="hud-btn">Siguiente</button>
+      </div>
+    </div>
+
+    <div id="infoPanel" class="info-panel hidden">
+      <div class="info-header">
+        <div>
+          <div id="activeTargetTitle" class="info-title"></div>
+          <div id="activeTargetType" style="font-size: 0.73rem; color: #71717a;"></div>
+        </div>
+        <div class="audio-controls">
+          <button type="button" id="playAudioBtn" class="hud-btn">Escuchar guía</button>
+          <button type="button" id="videoSoundBtn" class="hud-btn btn-secondary-light hidden">Activar Sonido Video</button>
+        </div>
+      </div>
+
+      <div id="menuButtons" class="menu-buttons"></div>
+      <div id="menuDetailCard" class="menu-detail-card hidden"></div>
+    </div>
+  </section>
+
+  <audio id="guideAudio" crossorigin="anonymous"></audio>
+
+  <script src="./js/offline-seed.js"></script>
+  <script src="./js/data-client.js"></script>
+  <script src="./js/offline-manager.js"></script>
+  <script src="./js/ar-viewer.js"></script>
+</body>
+</html>

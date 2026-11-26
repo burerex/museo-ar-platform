@@ -1,0 +1,11 @@
+node_modules
+data
+public/uploads
+scripts
+electron
+dist
+versiones
+.github
+.git
+.DS_Store
+*.md

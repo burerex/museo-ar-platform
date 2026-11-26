@@ -1,0 +1,44 @@
+# Bitácora Técnica y Operativa · MuseoAR Platform
+
+## 1. Ficha Técnica del Proyecto
+- **Nombre del proyecto:** `museo-ar-platform` (MuseoAR Studio)
+- **Propósito:** Plataforma WebAR de escaneo de piezas físicas/arqueológicas con hologramas sin fondo, Estudio AR in-browser para compilación `.mind` + animaciones IA, guía turística 360° (*Qué Hacer en Barquisimeto*) y radar comercial (*Cazador de Promos 360°*) integrado con **MiPedidoDigital.online**, **WhatsApp** y **PagoMaster**.
+- **Última actualización:** 2026-11-26
+- **Estándar aplicado:** 5 Versiones Estandarizadas + App Nativa Electron sin Servidores Zombies + Figma Architectural UI (`#F4F5F8` / `#0B0E14`).
+
+## 2. Repositorios y Entornos
+- **Workspace local canonizado:** `~/.gemini/antigravity/scratch/museo-ar-platform`
+- **Acceso directo en Finder:** `~/Projects/museo-ar-platform` (enlace simbólico directo)
+- **Repositorio GitHub:** `https://github.com/burerex/museo-ar-platform` (rama maestra `main`)
+- **Despliegue Producción Web (Vercel):** `https://museo-ar-platform.vercel.app` (scope `burerexs-projects`, región `iad1` Fluid Compute)
+
+## 3. Estrategia Cero Servidor Local y Puertos
+- **Auditoría de puertos:** Verificado mediante `lsof -i -P -n | grep LISTEN` — cero servidores Node del proyecto corriendo en segundo plano consumiendo RAM.
+- **App Nativa macOS / Windows (Electron):** Opera exclusivamente sobre el protocolo privilegiado personalizado `app://museoar/` servido directamente desde disco por `electron/main.cjs` (con soporte `HTTP 206 Byte-Range` para reproducción en bucle de MP4s y streams binarios `.mind`). No abre puertos TCP y ejecuta `app.quit()` al cerrar la ventana.
+- **Navegador Local Simple (`versiones/4-version-web-local-simple/`):** Toda la capa pública usa rutas relativas `./`, datos precargados (`public/js/offline-seed.js`) e `IndexedDB` (`MuseoARMediaDB`), funcionando sin backend en `file://`.
+- **Servidor de desarrollo LAN opcional (`server/index.js`):** Desactivado por defecto; si se inicia manualmente (`npm start`), escucha por defecto en HTTP `3000` y HTTPS `3443` con fallback automático `port + 1` ante `EADDRINUSE`.
+
+## 4. Hitos Cronológicos de Ingeniería
+
+### Hito 1 — Base de Datos Neon Postgres & Funciones Serverless (`api/*.ts`)
+- Migración de rutas a Vercel Functions Web Standard (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`) bajo región `iad1`.
+- Inicialización lazy `getSql()` leyendo `process.env.DATABASE_URL` y creación idempotente de tablas (`museums`, `zones`, `targets`, `users`, `visits`, `promos`, `places`, `sponsors`, `uploaded_blobs`), incluyendo columna JSONB `render_config` con `ALTER TABLE targets ADD COLUMN IF NOT EXISTS render_config`.
+- Fallback automático completo a datos semilla + `localStorage`/`IndexedDB` cuando `DATABASE_URL` aún no está enlazada.
+
+### Hito 2 — Turismo & Comercio Espacial 360° (`cazador.html` & `que-hacer.html`)
+- Brújula con suavizado, línea de horizonte protegida sobre la cámara, auto-calibración inicial, límite **Top 5** para evitar saturación y escalonamiento angular anti-solapamiento.
+- Integración de rubros comerciales, búsqueda por producto/distancia, mapa Leaflet modal en pantalla y flujos directos hacia **MiPedidoDigital.online**, **WhatsApp** y referencias **PagoMaster**.
+
+### Hito 3 — Pieza Arqueológica Yumá Kastí + Shader Holográfico Sin Fondo
+- Preparación de imagen objetivo calibrada (`public/demo/yuma-kasti-target.jpg`, `768x768`) y bucle multimedia H.264/AAC `faststart` (`public/demo/yuma-kasti-loop.mp4`).
+- Compilación real de `public/demo/yuma-kasti.mind` (`1,389,128 B`, 2 vistas del medallón sobre mesa y neutral) validada con `MindAR Controller` (`365` feature points detectados y matrices positivas).
+- Implementación en `public/js/ar-viewer.js` de shaders WebGL personalizados: `holo-transparent-video` (eliminación de fondo negro por luminancia `smoothstep(0.025, 0.125, signal)` y soporte Chroma-Key verde) y `holo-ai-painting`, flotando a `rotation="38 0 0"` sobre la pieza con aro orbital.
+
+### Hito 4 — Reparación de Compilador `.mind` + Rediseño Figma Architectural
+- Corrección de raíz en `public/superadmin.html`, `public/js/superadmin.js`, `public/admin.html` y `public/js/admin.js`: importación dinámica como **ES Module** de `mind-ar@1.2.5/dist/mindar-image.prod.js` y normalización de progreso (`0..100`) preservando objetivos previos de cada sala.
+- Rediseño integral (`Architectural Light #F4F5F8` con grilla de puntos, tipografía `Inter` + `JetBrains Mono`, iconos SVG monocromáticos y viewports `#0B0E14`), eliminando gradientes saturados y selectores vacíos antes de hidratar datos.
+
+### Hito 5 — Estandarización Universal (Electron + 5 Versiones + CI/CD)
+- Empaquetado nativo con Electron (`electron/main.cjs`, `electron/preload.cjs`) + `electron-builder` en `dist/mac-arm64/`.
+- Workflow `.github/workflows/build-releases.yml` con jobs en paralelo para `macos-latest` (`.dmg` + `.zip`) y `windows-latest` (`.exe` NSIS + portable) con publicación automática en Releases al etiquetar `v*`.
+- Estructuración completa de `versiones/1..5/`, enlaces simbólicos en Finder y documentación exhaustiva en `README.md`, `BITACORA.md` y `manual_superadmin_ar.md`.

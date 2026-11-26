@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="0 0 800 800">
+  <rect width="800" height="800" fill="#101828"/>
+  <rect x="28" y="28" width="744" height="744" fill="none" stroke="#F59E0B" stroke-width="12"/>
+  <rect x="52" y="52" width="696" height="696" fill="none" stroke="#38BDF8" stroke-width="4" stroke-dasharray="16 10"/>
+  <!-- High-contrast geometric landmarks for AR feature tracking -->
+  <g stroke="#F8FAFC" stroke-width="5" fill="none">
+    <polygon points="400,110 640,260 560,570 240,570 160,260" fill="#1E293B" stroke="#F59E0B" stroke-width="10"/>
+    <polygon points="400,180 560,300 500,500 300,500 240,300" fill="#0F172A" stroke="#38BDF8" stroke-width="8"/>
+    <circle cx="400" cy="360" r="105" fill="#F59E0B"/>
+    <polygon points="400,275 470,400 330,400" fill="#0F172A"/>
+    <circle cx="400" cy="360" r="32" fill="#38BDF8"/>
+  </g>
+  <!-- Asymmetric corner markers for strong orientation tracking -->
+  <g fill="#F8FAFC">
+    <rect x="85" y="85" width="70" height="70"/>
+    <rect x="105" y="105" width="30" height="30" fill="#101828"/>
+    <polygon points="650,85 715,85 715,150" fill="#F59E0B"/>
+    <circle cx="120" cy="680" r="38" fill="#38BDF8"/>
+    <polygon points="120,655 142,695 98,695" fill="#101828"/>
+    <rect x="640" y="640" width="75" height="24" fill="#F59E0B"/>
+    <rect x="640" y="675" width="45" height="24" fill="#F8FAFC"/>
+    <rect x="695" y="675" width="20" height="40" fill="#38BDF8"/>
+  </g>
+  <!-- Distinctive fine patterns -->
+  <g stroke="#94A3B8" stroke-width="4">
+    <line x1="210" y1="120" x2="290" y2="120"/>
+    <line x1="210" y1="138" x2="260" y2="138"/>
+    <line x1="510" y1="120" x2="590" y2="120"/>
+    <line x1="540" y1="138" x2="590" y2="138"/>
+  </g>
+  <text x="400" y="655" text-anchor="middle" font-family="Arial, sans-serif" font-size="38" font-weight="bold" fill="#F8FAFC" letter-spacing="4">OBRA 01 · SOLAR</text>
+  <text x="400" y="702" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" fill="#F59E0B" letter-spacing="3">MUSEO AR PILOTO · TARGET #0</text>
+</svg>

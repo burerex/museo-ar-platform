@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Marcadores para Escanear · MuseoAR</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./css/styles.css" />
+  <style>
+    .markers-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.5rem;
+      margin-top: 1.5rem;
+    }
+
+    .marker-sheet {
+      background: #ffffff;
+      color: #0f172a;
+      border-radius: 16px;
+      padding: 1.25rem;
+      text-align: center;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .marker-sheet img {
+      width: 100%;
+      max-width: 340px;
+      aspect-ratio: 1 / 1;
+      object-fit: contain;
+      border-radius: 10px;
+      border: 2px solid #e2e8f0;
+      margin-bottom: 0.85rem;
+    }
+
+    .marker-sheet h3 {
+      color: #0f172a;
+      margin-bottom: 0.25rem;
+    }
+
+    .marker-sheet p {
+      color: #475569;
+      font-size: 0.85rem;
+    }
+
+    @media print {
+      body { background: #fff !important; color: #000 !important; }
+      .topbar, .no-print { display: none !important; }
+      .marker-sheet { box-shadow: none; page-break-inside: avoid; border: 1px solid #cbd5e1; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+      </div>
+      <div>
+        <div style="display:flex; align-items:center; gap:7px;">
+          <span>Marcadores AR</span>
+          <span class="brand-badge">Listos para imprimir</span>
+        </div>
+        <span class="brand-sub">Piezas físicas y placas museísticas</span>
+      </div>
+    </div>
+    <nav class="nav-links" aria-label="Navegación principal">
+      <a href="./index.html">Inicio</a>
+      <a href="./que-hacer.html">Qué Hacer</a>
+      <a href="./cazador.html">Cazador 360°</a>
+      <a href="./map.html">Mapa</a>
+      <a href="./ar.html?museumId=museo-arqueologia-yuma-kasti">Escáner AR</a>
+      <a href="./markers.html" class="active">Marcadores</a>
+      <a href="./superadmin.html" class="nav-cta-dark">Estudio &amp; Admin</a>
+    </nav>
+  </header>
+
+  <main class="page-wrap">
+    <div class="card no-print" style="display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap;">
+      <div>
+        <h2 style="margin-bottom:0.25rem;">Apunta tu cámara a cualquiera de estas láminas o piezas</h2>
+        <p style="color:var(--muted); font-size:0.9rem;">
+          Puedes crear nuevos objetivos y compilar archivos <code>.mind</code> desde <a href="./superadmin.html">Estudio &amp; Admin</a> o probar directo en el <a href="./ar.html?museumId=museo-arqueologia-yuma-kasti">Escáner AR</a>.
+        </p>
+      </div>
+      <div style="display:flex; gap:0.6rem;">
+        <select id="museumSelect" style="width:auto; min-width:220px;"></select>
+        <button type="button" onclick="window.print()" class="btn btn-primary">Imprimir hoja</button>
+      </div>
+    </div>
+
+    <div id="markersGrid" class="markers-grid"></div>
+  </main>
+
+  <script src="./js/icons.js"></script>
+  <script src="./js/offline-seed.js"></script>
+  <script src="./js/data-client.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      const params = new URLSearchParams(window.location.search);
+      const museumSelect = document.getElementById('museumSelect');
+      const markersGrid = document.getElementById('markersGrid');
+
+      const museums = await window.DataClient.getMuseums();
+      museumSelect.innerHTML = museums.map((m) => `<option value="${m.id}">${m.name}</option>`).join('');
+      const initial = params.get('museumId') || localStorage.getItem('ar_museum_id');
+      if (initial && museums.some((m) => m.id === initial)) {
+        museumSelect.value = initial;
+      }
+
+      async function render() {
+        const targets = await window.DataClient.getTargets(museumSelect.value);
+        if (!targets.length) {
+          markersGrid.innerHTML = '<p style="color:var(--muted);">No hay objetivos en este sitio.</p>';
+          return;
+        }
+        const resolvedCards = await Promise.all(
+          targets.map(async (t) => {
+            const imgSrc = (await window.DataClient.resolveAssetUrl(t.imagePath)) || './demo/yuma-kasti-target.jpg';
+            return `
+              <article class="marker-sheet">
+                <img src="${imgSrc}" alt="${t.name}" />
+                <h3>Target #${t.index}: ${t.name}</h3>
+                <p>${t.description || ''}</p>
+              </article>
+            `;
+          })
+        );
+        markersGrid.innerHTML = resolvedCards.join('');
+      }
+
+      museumSelect.addEventListener('change', render);
+      render();
+    });
+  </script>
+</body>
+</html>

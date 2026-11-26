@@ -1,0 +1,37 @@
+{
+  "version": 2,
+  "regions": ["iad1"],
+  "buildCommand": "npm run build",
+  "outputDirectory": "public",
+  "rewrites": [
+    { "source": "/api/museums/import-geo", "destination": "/api/museums?action=import-geo" },
+    { "source": "/api/museums/:id/ceremony", "destination": "/api/museums?action=ceremony&id=:id" },
+    { "source": "/api/museums/:id/zones", "destination": "/api/museums?action=zone&id=:id" },
+    { "source": "/api/museums/:id/mind", "destination": "/api/museums?action=mind&id=:id" },
+    { "source": "/api/museums/:id/offline-manifest", "destination": "/api/museums?action=offline-manifest&id=:id" },
+    { "source": "/api/targets/:id", "destination": "/api/targets?id=:id" },
+    { "source": "/api/auth/:action", "destination": "/api/auth?action=:action" },
+    { "source": "/api/media/:id", "destination": "/api/media?id=:id" }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)\\.mind",
+      "headers": [
+        { "key": "Content-Type", "value": "application/octet-stream" },
+        { "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }
+      ]
+    },
+    {
+      "source": "/(.*)\\.vtt",
+      "headers": [
+        { "key": "Content-Type", "value": "text/vtt; charset=utf-8" }
+      ]
+    },
+    {
+      "source": "/sw.js",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-cache" }
+      ]
+    }
+  ]
+}

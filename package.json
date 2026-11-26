@@ -1,0 +1,53 @@
+{
+  "name": "museo-ar-platform",
+  "version": "2.1.0",
+  "description": "Plataforma WebAR/WebXR para Museos, Iglesias y Ciudad con Estudio AR, Radar 360 y Neon Postgres",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "app:start": "electron .",
+    "app:build:mac": "electron-builder --mac",
+    "app:build:win": "electron-builder --win",
+    "typecheck": "tsc --noEmit",
+    "build": "npm run typecheck",
+    "test:smoke": "node scripts/smoke-test.js"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^1.0.2",
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "multer": "^1.4.5-lts.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0",
+    "typescript": "^5.7.3"
+  },
+  "build": {
+    "appId": "com.burerex.museoar",
+    "productName": "MuseoAR Studio",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "electron/**/*",
+      "public/**/*",
+      "package.json"
+    ],
+    "mac": {
+      "category": "public.app-category.education",
+      "target": [
+        "dmg",
+        "zip"
+      ]
+    },
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    }
+  }
+}

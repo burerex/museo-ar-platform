@@ -1,0 +1,17 @@
+{
+  "name": "MuseoAR · Guía de Museos, Iglesias y Ciudad",
+  "short_name": "MuseoAR",
+  "description": "Experiencias WebAR/WebXR para museos, iglesias y monumentos con audioguía multi-idioma, subtítulos accesibles y modo offline.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0b0e14",
+  "theme_color": "#09090b",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "./demo/target-obra-1.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml"
+    }
+  ]
+}

@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Panel Admin (CMS) · MuseoAR</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+      </div>
+      <div>
+        <div style="display:flex; align-items:center; gap:7px;">
+          <span>MuseoAR CMS</span>
+          <span class="brand-badge">Zonas &amp; Templos</span>
+        </div>
+        <span class="brand-sub">Gestión clásica por salas · Balizas BLE</span>
+      </div>
+    </div>
+    <nav class="nav-links" aria-label="Navegación principal">
+      <a href="./index.html">Inicio</a>
+      <a href="./que-hacer.html">Qué Hacer</a>
+      <a href="./cazador.html">Cazador 360°</a>
+      <a href="./map.html">Mapa</a>
+      <a href="./ar.html?museumId=museo-arqueologia-yuma-kasti">Escáner AR</a>
+      <a href="./markers.html">Marcadores</a>
+      <a href="./admin.html" class="active">Admin CMS</a>
+      <a href="./superadmin.html" class="nav-cta-dark">Estudio AR</a>
+    </nav>
+  </header>
+
+  <main class="page-wrap">
+    <!-- Indicador Visual de Estado de Base de Datos (Neon Postgres vs Fallback localStorage) -->
+    <div id="dbStatusBar" class="alert alert-warn" style="display:flex; justify-content:space-between; align-items:center; gap:0.75rem; flex-wrap:wrap; margin-bottom: 1rem;">
+      <div style="display:flex; align-items:center; gap:0.6rem;">
+        <span id="dbStatusDot" style="width:10px; height:10px; border-radius:50%; background:#f59e0b; display:inline-block;"></span>
+        <strong id="dbStatusTitle">Verificando conexión con Neon Postgres...</strong>
+        <span id="dbStatusMeta" style="font-size:0.82rem; opacity:0.85;"></span>
+      </div>
+      <button type="button" id="refreshDbStatusBtn" class="btn btn-ghost btn-sm">Verificar BD</button>
+    </div>
+
+    <!-- Barra de Sitio + Zona + Compilación -->
+    <section class="card" style="margin-bottom: 1.5rem;">
+      <div class="row-3" style="align-items: end;">
+        <div>
+          <label for="museumSelect">Sitio activo (Museo / Iglesia / Monumento)</label>
+          <select id="museumSelect"></select>
+        </div>
+        <div>
+          <label for="zoneSelect">Sala / Zona (paquete liviano + Beacon)</label>
+          <select id="zoneSelect"></select>
+        </div>
+        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+          <button type="button" id="compileAllBtn" class="btn btn-primary btn-sm">
+            Compilar Zona (.mind)
+          </button>
+          <button type="button" id="toggleNewZoneBtn" class="btn btn-ghost btn-sm">
+            + Sala/Beacon
+          </button>
+          <button type="button" id="toggleNewMuseumBtn" class="btn btn-ghost btn-sm">
+            + Nuevo Sitio
+          </button>
+          <a id="openMarkersLink" href="./markers.html" class="btn btn-ghost btn-sm">
+            Marcadores
+          </a>
+        </div>
+      </div>
+
+      <div id="mindStatusBanner" class="alert alert-warn" style="margin-top: 1rem; margin-bottom: 0;">
+        Cargando estado de compilación...
+      </div>
+
+      <!-- Barra de progreso de compilación -->
+      <div id="compileProgressBox" class="progress-box hidden">
+        <div class="progress-track">
+          <div id="compileProgressFill" class="progress-fill"></div>
+        </div>
+        <div id="compileProgressText" style="font-size: 0.85rem; color: var(--muted);">Preparando compilador...</div>
+      </div>
+
+      <!-- Panel de Control: Modo Ceremonia / Silencio (Iglesias y Templos) -->
+      <div style="margin-top: 1rem; padding: 1rem; border-radius: 12px; background: rgba(245, 158, 11, 0.07); border: 1px solid rgba(245, 158, 11, 0.3);">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap; margin-bottom:0.75rem;">
+          <div>
+            <h3 style="margin-bottom:0.15rem;">⛪ Control de Ceremonia / Modo Silencio (Iglesias y Salas)</h3>
+            <small style="color:var(--muted);">Los administradores del templo pueden silenciar el audio o pausar la interactividad durante misas y actividades.</small>
+          </div>
+          <label class="switch" aria-label="Activar Modo Ceremonia ahora">
+            <input type="checkbox" id="ceremonyActiveToggle" />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="row-3" style="align-items: end;">
+          <div class="form-group" style="margin-bottom:0;">
+            <label for="ceremonyBehavior">Comportamiento al estar activo</label>
+            <select id="ceremonyBehavior">
+              <option value="mute_only">🔇 Suprimir todo audio (dejar solo subtítulos)</option>
+              <option value="pause_ar">⏸️ Pausar toda interactividad AR durante la ceremonia</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label for="ceremonyMessage">Mensaje al visitante</label>
+            <input type="text" id="ceremonyMessage" placeholder="Ej. Misa en curso. Audio silenciado automáticamente." />
+          </div>
+          <div>
+            <button type="button" id="saveCeremonyBtn" class="btn btn-secondary btn-sm btn-block">Guardar Control de Silencio</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mini formulario nueva zona / sala / beacon -->
+      <form id="newZoneForm" class="hidden" style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border);">
+        <h3>Añadir Sala / Zona (divide 20–30+ piezas sin sobrecargar el teléfono)</h3>
+        <div class="row-3" style="align-items: end;">
+          <div class="form-group" style="margin-bottom:0;">
+            <label for="newZoneName">Nombre de la sala o zona</label>
+            <input type="text" id="newZoneName" placeholder="Ej. Nave Lateral · Vitrales Norte" required />
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label for="newZoneBeacon">ID de Baliza Bluetooth BLE (opcional)</label>
+            <input type="text" id="newZoneBeacon" placeholder="Ej. BEACON-SR-03" />
+          </div>
+          <div>
+            <button type="submit" class="btn btn-secondary btn-sm btn-block">Guardar Sala/Zona</button>
+          </div>
+        </div>
+      </form>
+
+      <!-- Mini formulario nuevo sitio -->
+      <form id="newMuseumForm" class="hidden" style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border);">
+        <h3>Registrar un nuevo museo, iglesia o monumento</h3>
+        <div class="row-3">
+          <div class="form-group">
+            <label for="newMuseumName">Nombre</label>
+            <input type="text" id="newMuseumName" placeholder="Ej. Catedral de Barquisimeto" required />
+          </div>
+          <div class="form-group">
+            <label for="newMuseumType">Tipo</label>
+            <select id="newMuseumType">
+              <option value="museum">🏛️ Museo</option>
+              <option value="church">⛪ Iglesia / Templo</option>
+              <option value="monument">🗿 Monumento / Símbolo</option>
+              <option value="partner">🍽️ Aliado Comercial</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="newMuseumCity">Ciudad</label>
+            <input type="text" id="newMuseumCity" placeholder="Ej. Barquisimeto, Lara" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="newMuseumDesc">Descripción</label>
+          <input type="text" id="newMuseumDesc" placeholder="Reseña breve del sitio" />
+        </div>
+        <button type="submit" class="btn btn-secondary btn-sm">Guardar Sitio</button>
+      </form>
+    </section>
+
+    <div class="hero" style="grid-template-columns: 1.15fr 0.85fr;">
+      <!-- Columna izquierda: Crear Objetivo -->
+      <section class="card">
+        <h2>➕ Agregar Nuevo Objetivo (Image Target)</h2>
+        <div id="formAlert" class="alert hidden"></div>
+
+        <form id="targetForm">
+          <div class="row-2">
+            <div class="form-group">
+              <label for="targetName">Nombre del objetivo / obra</label>
+              <input type="text" id="targetName" placeholder="Ej. Cuadro La Noche Estrellada" required />
+            </div>
+            <div class="form-group">
+              <label for="contentType">¿Qué se ve al escanear?</label>
+              <select id="contentType">
+                <option value="3d">🧊 Modelo / Figura 3D (GLB/GLTF)</option>
+                <option value="image">🖼️ Imagen flotante (PNG/JPG)</option>
+                <option value="video">🎬 Video flotante (MP4/WebM)</option>
+                <option value="menu">📋 Menú / Ficha interactiva AR</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="targetDescription">Descripción breve</label>
+            <input type="text" id="targetDescription" placeholder="Resumen visible en la ficha del visitante" />
+          </div>
+
+          <div class="row-2">
+            <div class="form-group">
+              <label for="imageFile">Imagen del objetivo a escanear (JPG/PNG) *</label>
+              <input type="file" id="imageFile" accept="image/*" required />
+            </div>
+            <div class="form-group" id="mediaFileGroup">
+              <label for="mediaFile" id="mediaFileLabel">Archivo 3D (.glb/.gltf) — opcional (usa figura demo)</label>
+              <input type="file" id="mediaFile" accept=".glb,.gltf,image/*,video/mp4,video/webm" />
+            </div>
+          </div>
+
+          <div class="row-3">
+            <div class="form-group">
+              <label for="scaleInput">Escala (X Y Z)</label>
+              <input type="text" id="scaleInput" value="0.6 0.6 0.6" />
+            </div>
+            <div class="form-group">
+              <label for="rotationInput">Rotación (X Y Z)</label>
+              <input type="text" id="rotationInput" value="0 0 0" />
+            </div>
+            <div class="form-group">
+              <label for="pointsInput">Puntos de visita</label>
+              <input type="number" id="pointsInput" value="50" min="10" step="10" />
+            </div>
+          </div>
+
+          <!-- Opciones de Menú Interactivo -->
+          <div class="form-group" style="padding: 1rem; border-radius: 16px; background: #f8fafc; border: 1px solid var(--border);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+              <label style="margin: 0;">📋 Botones del Menú Interactivo (opcional)</label>
+              <button type="button" id="addMenuItemBtn" class="btn btn-ghost btn-sm">+ Añadir botón</button>
+            </div>
+            <div id="menuItemsContainer" style="display: flex; flex-direction: column; gap: 0.5rem;"></div>
+          </div>
+
+          <!-- Accesibilidad e Idiomas -->
+          <div style="margin-top: 1.25rem; padding: 1rem; border-radius: 12px; background: rgba(56, 189, 248, 0.06); border: 1px solid rgba(56, 189, 248, 0.25);">
+            <h3>♿ Audioguía Multi-idioma y Subtítulos</h3>
+            <p style="font-size: 0.82rem; color: var(--muted); margin-bottom: 0.75rem;">
+              Escribe la explicación para generar subtítulos accesibles y voz automática, o sube tu propio audio (.mp3) y subtítulos (.vtt).
+            </p>
+            <div class="tabs" id="langTabs">
+              <button type="button" class="tab-btn active" data-lang="es">🇪🇸 Español</button>
+              <button type="button" class="tab-btn" data-lang="en">🇺🇸 English</button>
+              <button type="button" class="tab-btn" data-lang="pt">🇧🇷 Português</button>
+            </div>
+
+            <!-- Panel ES -->
+            <div class="lang-pane" data-pane="es">
+              <div class="form-group">
+                <label for="title_es">Título en Español</label>
+                <input type="text" id="title_es" placeholder="Nombre de la obra en español" />
+              </div>
+              <div class="form-group">
+                <label for="transcript_es">Guion / Subtítulos en Español</label>
+                <textarea id="transcript_es" placeholder="Escribe la narración explicativa. Se mostrará como subtítulos sincronizados para personas sordas y se narrará por voz si no subes MP3."></textarea>
+              </div>
+              <div class="row-2">
+                <div class="form-group">
+                  <label for="audio_es">Audio MP3/WAV (opcional)</label>
+                  <input type="file" id="audio_es" accept="audio/*" />
+                </div>
+                <div class="form-group">
+                  <label for="vtt_es">Subtítulos .vtt (opcional)</label>
+                  <input type="file" id="vtt_es" accept=".vtt,text/vtt" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Panel EN -->
+            <div class="lang-pane hidden" data-pane="en">
+              <div class="form-group">
+                <label for="title_en">Title in English</label>
+                <input type="text" id="title_en" placeholder="Artwork title in English" />
+              </div>
+              <div class="form-group">
+                <label for="transcript_en">Script / Subtitles in English</label>
+                <textarea id="transcript_en" placeholder="Write the guided explanation in English..."></textarea>
+              </div>
+              <div class="row-2">
+                <div class="form-group">
+                  <label for="audio_en">Audio MP3/WAV (optional)</label>
+                  <input type="file" id="audio_en" accept="audio/*" />
+                </div>
+                <div class="form-group">
+                  <label for="vtt_en">Subtitles .vtt (optional)</label>
+                  <input type="file" id="vtt_en" accept=".vtt,text/vtt" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Panel PT -->
+            <div class="lang-pane hidden" data-pane="pt">
+              <div class="form-group">
+                <label for="title_pt">Título em Português</label>
+                <input type="text" id="title_pt" placeholder="Título da obra em português" />
+              </div>
+              <div class="form-group">
+                <label for="transcript_pt">Roteiro / Legendas em Português</label>
+                <textarea id="transcript_pt" placeholder="Escreva a explicação guiada em português..."></textarea>
+              </div>
+              <div class="row-2">
+                <div class="form-group">
+                  <label for="audio_pt">Áudio MP3/WAV (opcional)</label>
+                  <input type="file" id="audio_pt" accept="audio/*" />
+                </div>
+                <div class="form-group">
+                  <label for="vtt_pt">Legendas .vtt (opcional)</label>
+                  <input type="file" id="vtt_pt" accept=".vtt,text/vtt" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <button type="submit" id="saveTargetBtn" class="btn btn-primary btn-block" style="margin-top: 1.25rem;">
+            Guardar Objetivo y Compilar AR
+          </button>
+        </form>
+      </section>
+
+      <!-- Columna derecha: Objetivos activos -->
+      <section class="card">
+        <h2>🎯 Objetivos del Museo (<span id="targetsCount">0</span>)</h2>
+        <div id="targetsList" class="target-list">
+          <p style="color: var(--muted);">Cargando objetivos...</p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="./js/icons.js"></script>
+  <script src="./js/offline-seed.js"></script>
+  <script src="./js/data-client.js"></script>
+  <script src="./js/admin.js"></script>
+</body>
+</html>

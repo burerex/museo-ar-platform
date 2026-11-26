@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Qué Hacer en Barquisimeto · Radar AR 360°</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --island-bg: rgba(15, 23, 42, 0.9);
+      --glass-panel: rgba(255, 255, 255, 0.9);
+      --glass-border: rgba(255, 255, 255, 0.95);
+      --glass-shadow: 0 20px 48px rgba(15, 23, 42, 0.22), 0 2px 10px rgba(15, 23, 42, 0.08);
+      --accent-blue: #007aff;
+      --accent-emerald: #10b981;
+      --accent-amber: #f59e0b;
+      --accent-rose: #f43f5e;
+      --accent-violet: #8b5cf6;
+      --text: #1d1d1f;
+      --muted: #64748b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', sans-serif;
+      background: #090d16;
+      color: var(--text);
+      user-select: none;
+      touch-action: none;
+    }
+
+    /* Video de la cámara trasera */
+    #cameraVideo {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      object-fit: cover;
+      z-index: 1;
+      transform: translateZ(0);
+    }
+
+    /* Fondo celestial si no hay cámara */
+    #skyFallbackBg {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at 50% 25%, #2563eb 0%, #1e1b4b 60%, #090d16 100%);
+      z-index: 0;
+    }
+
+    /* Horizonte Artificial HUD */
+    #artificialHorizon {
+      position: fixed;
+      top: 50%;
+      left: 0;
+      right: 0;
+      height: 1.5px;
+      background: linear-gradient(90deg, transparent 5%, rgba(255, 255, 255, 0.3) 25%, rgba(56, 189, 248, 0.85) 50%, rgba(255, 255, 255, 0.3) 75%, transparent 95%);
+      z-index: 5;
+      pointer-events: none;
+      transform-origin: center;
+      transition: opacity 0.2s ease;
+    }
+
+    /* Guía de Inclinación al cielo */
+    #tiltUpGuide {
+      position: fixed;
+      top: 60%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 25;
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      color: #ffffff;
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 800;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.4);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      animation: pulseGuide 2s infinite ease-in-out;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+
+    @keyframes pulseGuide {
+      0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0.95; }
+      50% { transform: translate(-50%, -56%) scale(1.04); opacity: 0.65; }
+    }
+
+    /* Escenario 3D en el cielo */
+    #skyStage {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      perspective: 1100px;
+      transform-style: preserve-3d;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    /* Cada lugar turístico en el cielo (top 0, left 0 corregido) */
+    .sky-place-item {
+      position: absolute;
+      top: 0;
+      left: 0;
+      transform-style: preserve-3d;
+      will-change: transform, opacity;
+      cursor: pointer;
+      pointer-events: auto;
+      transition: opacity 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    /* Token 3D de Lugar Turístico / Monumento */
+    .place-token-3d {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transform-style: preserve-3d;
+      filter: drop-shadow(0 24px 34px rgba(0, 0, 0, 0.48));
+      transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .place-token-3d:active {
+      transform: scale(0.92);
+    }
+
+    /* Anillo de radar en la base */
+    .place-beacon-ring {
+      position: absolute;
+      bottom: -18px;
+      width: 110px;
+      height: 34px;
+      border-radius: 50%;
+      border: 3px solid rgba(255, 255, 255, 0.85);
+      background: radial-gradient(ellipse at center, rgba(0, 122, 255, 0.5) 0%, transparent 75%);
+      transform: rotateX(76deg);
+      animation: beaconPulse 2.4s ease-out infinite;
+      pointer-events: none;
+    }
+
+    @keyframes beaconPulse {
+      0% { transform: rotateX(76deg) scale(0.6); opacity: 0.9; }
+      100% { transform: rotateX(76deg) scale(2.2); opacity: 0; }
+    }
+
+    /* Pin 3D Monumental */
+    .place-pin-body {
+      position: relative;
+      width: 124px;
+      height: 142px;
+      transform-style: preserve-3d;
+      animation: floatPlace 3.6s ease-in-out infinite alternate;
+    }
+
+    @keyframes floatPlace {
+      0% { transform: translateY(0px) rotateY(-5deg) rotateX(2deg); }
+      100% { transform: translateY(-12px) rotateY(6deg) rotateX(-3deg); }
+    }
+
+    .place-drop-shape {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      transform: translateX(-50%) rotate(-45deg);
+      border-radius: 50% 50% 50% 8%;
+      background: radial-gradient(circle at 32% 28%, #60a5fa, var(--place-color, #007aff) 55%, #1e3a8a 100%);
+      border: 3.5px solid rgba(255, 255, 255, 0.8);
+      box-shadow:
+        inset 0 6px 14px rgba(255, 255, 255, 0.5),
+        inset 0 -10px 20px rgba(0, 0, 0, 0.35),
+        0 16px 28px rgba(0, 0, 0, 0.4);
+    }
+
+    .place-window {
+      position: absolute;
+      top: 15%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 66%;
+      aspect-ratio: 1 / 1;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #ffffff 0%, #f1f5f9 70%, #cbd5e1 100%);
+      box-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: visible;
+      transform-style: preserve-3d;
+    }
+
+    .place-emoji {
+      font-size: 3.2rem;
+      line-height: 1;
+      filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.3));
+      animation: spin3dPlace 6s ease-in-out infinite;
+    }
+
+    @keyframes spin3dPlace {
+      0%, 100% { transform: scale(1) rotate(-3deg); }
+      50% { transform: scale(1.08) rotate(4deg); }
+    }
+
+    /* Cartel lateral del lugar */
+    .place-billboard {
+      position: absolute;
+      left: 104%;
+      top: 14%;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      white-space: nowrap;
+      transform-style: preserve-3d;
+      pointer-events: none;
+    }
+
+    .place-headline {
+      font-size: 1.55rem;
+      font-weight: 900;
+      line-height: 1.05;
+      color: #ffffff;
+      -webkit-text-stroke: 3px rgba(15, 23, 42, 0.9);
+      paint-order: stroke fill;
+      text-shadow: 0 6px 16px rgba(0, 0, 0, 0.6);
+      letter-spacing: -0.01em;
+    }
+
+    .place-subtitle {
+      font-size: 0.8rem;
+      font-weight: 900;
+      color: #facc15;
+      text-transform: uppercase;
+      -webkit-text-stroke: 2.5px rgba(15, 23, 42, 0.9);
+      paint-order: stroke fill;
+      text-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+      letter-spacing: 0.04em;
+    }
+
+    .place-tags-row {
+      margin-top: 5px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .place-pill-tag {
+      background: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: #ffffff;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.3);
+    }
+
+    .pill-dist { color: #fde047; }
+    .pill-cost { background: linear-gradient(135deg, #10b981, #059669); color: #fff; border: none; }
+    .pill-access { background: rgba(56, 189, 248, 0.2); color: #38bdf8; border-color: rgba(56, 189, 248, 0.5); }
+
+    /* DYNAMIC ISLAND TOP NOTCH */
+    .top-notch-hud {
+      position: fixed;
+      top: 10px;
+      left: 12px;
+      right: 12px;
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .top-notch-hud > * { pointer-events: auto; }
+
+    .dynamic-island-pill {
+      background: var(--island-bg);
+      backdrop-filter: blur(28px) saturate(180%);
+      -webkit-backdrop-filter: blur(28px) saturate(180%);
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
+      border-radius: 999px;
+      padding: 6px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.35);
+      color: #ffffff;
+    }
+
+    .island-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .radar-orbit-box {
+      position: relative;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: rgba(0, 0, 0, 0.5);
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      flex-shrink: 0;
+    }
+
+    .radar-scanner-beam {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: conic-gradient(from 0deg, rgba(0, 122, 255, 0.6) 0deg, transparent 55deg, transparent 360deg);
+      animation: radarTurn 2.8s linear infinite;
+    }
+
+    @keyframes radarTurn {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .radar-center-pin {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #ffffff;
+      transform: translate(-50%, -50%);
+    }
+
+    .radar-blip-dot {
+      position: absolute;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 0 6px currentColor;
+    }
+
+    .island-meta {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .island-title {
+      font-size: 0.86rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .island-sub {
+      font-size: 0.7rem;
+      color: #94a3b8;
+      font-weight: 600;
+    }
+
+    .island-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .native-pill-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-decoration: none;
+    }
+
+    .native-pill-btn:active {
+      transform: scale(0.94);
+      background: rgba(255, 255, 255, 0.25);
+    }
+
+    .native-pill-btn.active {
+      background: var(--accent-blue);
+      border-color: var(--accent-blue);
+      box-shadow: 0 4px 14px rgba(0, 122, 255, 0.45);
+    }
+
+    /* PANEL FLOTANTE DE HERRAMIENTAS Y CATEGORÍAS */
+    .floating-tools-card {
+      background: var(--glass-panel);
+      backdrop-filter: saturate(180%) blur(24px);
+      -webkit-backdrop-filter: saturate(180%) blur(24px);
+      border: 1.5px solid var(--glass-border);
+      border-radius: 22px;
+      padding: 10px 14px;
+      box-shadow: var(--glass-shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .segmented-dist-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .segment-btn {
+      flex: 1;
+      padding: 6px 2px;
+      border-radius: 10px;
+      background: #f1f5f9;
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: #475569;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.14s ease;
+    }
+
+    .segment-btn.active {
+      background: var(--text);
+      color: #ffffff;
+      border-color: var(--text);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+    }
+
+    .cats-rail {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+
+    .cats-rail::-webkit-scrollbar { display: none; }
+
+    .cat-pill {
+      white-space: nowrap;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: #ffffff;
+      color: #334155;
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+      transition: all 0.15s ease;
+    }
+
+    .cat-pill.active {
+      background: var(--text);
+      color: #ffffff;
+      border-color: var(--text);
+    }
+
+    /* MODAL DE DETALLES DEL LUGAR (Apple Sheet) */
+    .sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      z-index: 100;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      transition: opacity 0.25s ease;
+    }
+
+    .sheet-modal {
+      width: 100%;
+      max-width: 540px;
+      max-height: 85vh;
+      background: #ffffff;
+      border-radius: 28px 28px 0 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 -16px 40px rgba(0, 0, 0, 0.25);
+      animation: sheetSlideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes sheetSlideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+
+    .sheet-header {
+      padding: 16px 20px 12px;
+      border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+      position: relative;
+    }
+
+    .sheet-drag-handle {
+      width: 44px;
+      height: 5px;
+      border-radius: 3px;
+      background: rgba(15, 23, 42, 0.18);
+      margin: 0 auto 12px;
+    }
+
+    .sheet-body {
+      padding: 18px 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .detail-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .detail-card {
+      background: #f8fafc;
+      border: 1px solid rgba(15, 23, 42, 0.06);
+      border-radius: 16px;
+      padding: 12px;
+    }
+
+    .detail-card strong {
+      font-size: 0.8rem;
+      color: #0f172a;
+      display: block;
+      margin-bottom: 3px;
+    }
+
+    .detail-card span {
+      font-size: 0.76rem;
+      color: #64748b;
+      line-height: 1.35;
+      display: block;
+    }
+
+    .activities-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .activity-chip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #f1f5f9;
+      padding: 7px 12px;
+      border-radius: 12px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #334155;
+    }
+
+    .sheet-footer {
+      padding: 14px 20px calc(14px + env(safe-area-inset-bottom, 0px));
+      border-top: 1px solid rgba(15, 23, 42, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: #f8fafc;
+    }
+
+    .action-btn-primary {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 12px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, #007aff, #5856d6);
+      color: #ffffff;
+      border: none;
+      cursor: pointer;
+      text-decoration: none;
+      box-shadow: 0 4px 14px rgba(0, 122, 255, 0.35);
+    }
+
+    .action-btn-secondary {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 10px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      background: #f1f5f9;
+      color: #334155;
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      cursor: pointer;
+      text-decoration: none;
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <!-- Fondo y Cámara -->
+  <div id="skyFallbackBg"></div>
+  <video id="cameraVideo" autoplay playsinline muted></video>
+
+  <!-- Horizonte artificial y Guía -->
+  <div id="artificialHorizon"></div>
+  <div id="tiltUpGuide" class="hidden">
+    <span>⬆️</span>
+    <span>Apunta la cámara hacia el cielo</span>
+  </div>
+
+  <!-- Escenario 3D de Lugares en el Cielo -->
+  <div id="skyStage"></div>
+
+  <!-- DYNAMIC ISLAND TOP NOTCH -->
+  <header class="top-notch-hud">
+    <div class="dynamic-island-pill">
+      <div class="island-left">
+        <!-- Mini Radar 360° -->
+        <div class="radar-orbit-box">
+          <div class="radar-scanner-beam"></div>
+          <div class="radar-center-pin"></div>
+          <div id="radarDotsContainer"></div>
+        </div>
+        <div class="island-meta">
+          <div class="island-title">
+            <span id="headingText">🧭 0° Norte</span>
+            <span id="pitchAngleText" style="font-size:0.68rem; opacity:0.8; font-weight:700;">· 📐 18°</span>
+          </div>
+          <div class="island-sub" id="gpsStatusSub">📍 Qué Hacer en Barquisimeto</div>
+        </div>
+      </div>
+
+      <div class="island-actions">
+        <a href="./cazador.html" class="native-pill-btn" style="background:#ffffff; color:#09090b; border-color:#ffffff;" title="Ver Cazador de Promos">
+          Promos AR
+        </a>
+        <button type="button" id="calibrateBtn" class="native-pill-btn" title="Centrar horizonte">
+          Calibrar
+        </button>
+        <button type="button" id="compassToggleBtn" class="native-pill-btn">
+          Brújula
+        </button>
+        <button type="button" id="gpsToggleBtn" class="native-pill-btn">
+          GPS
+        </button>
+        <a href="./index.html" class="native-pill-btn" style="padding:6px 10px;" aria-label="Cerrar">✕</a>
+      </div>
+    </div>
+
+    <!-- PANEL FLOTANTE DE HERRAMIENTAS Y CATEGORÍAS -->
+    <div class="floating-tools-card">
+      <div class="segmented-dist-row" id="distSegmentsBar">
+        <button type="button" class="segment-btn" data-dist="1000">1 km</button>
+        <button type="button" class="segment-btn" data-dist="3000">3 km</button>
+        <button type="button" class="segment-btn active" data-dist="8000">8 km</button>
+        <button type="button" class="segment-btn" data-dist="20000">20 km</button>
+        <button type="button" class="segment-btn" data-dist="999999">Todo Bqto</button>
+      </div>
+
+      <div class="cats-rail" id="catsRail"></div>
+    </div>
+  </header>
+
+  <!-- MODAL DE DETALLES DEL LUGAR -->
+  <div id="sheetBackdrop" class="sheet-backdrop hidden">
+    <div class="sheet-modal">
+      <div class="sheet-header">
+        <div class="sheet-drag-handle"></div>
+        <div style="display:flex; justify-content:space-between; align-items:start;">
+          <div>
+            <span id="sheetCategoryBadge" style="display:inline-block; font-size:0.65rem; font-weight:900; padding:2px 8px; border-radius:999px; background:#e0f2fe; color:#0284c7; margin-bottom:4px;">
+              MONUMENTO
+            </span>
+            <h2 id="sheetPlaceName" style="font-size:1.15rem; font-weight:900;">Manto de la Divina Pastora</h2>
+            <p id="sheetPlaceLocation" style="font-size:0.78rem; color:#64748b; margin-top:2px;">Colina del Viento · 📍 1.4 km</p>
+          </div>
+          <button type="button" id="closeSheetBtn" style="background:#f1f5f9; border:none; width:32px; height:32px; border-radius:50%; font-size:1rem; cursor:pointer;">✕</button>
+        </div>
+      </div>
+
+      <div class="sheet-body">
+        <p id="sheetPlaceDesc" style="font-size:0.84rem; color:#334155; line-height:1.45;"></p>
+
+        <!-- Grilla de Facilidades y Estado -->
+        <div class="detail-grid">
+          <div class="detail-card">
+            <strong>🕒 Horario de Visita</strong>
+            <span id="sheetSchedule">Abierto</span>
+          </div>
+          <div class="detail-card">
+            <strong>♿ Accesibilidad Discapacidad</strong>
+            <span id="sheetAccessibility">Rampas y acceso verificado</span>
+          </div>
+          <div class="detail-card">
+            <strong>🎟️ Entrada y Costo</strong>
+            <span id="sheetCost">Entrada Libre</span>
+          </div>
+          <div class="detail-card">
+            <strong>🍽️ Comodidades y Servicios</strong>
+            <span id="sheetAmenities">Comida, Estacionamiento, Baños</span>
+          </div>
+        </div>
+
+        <!-- Actividades que se pueden hacer allí -->
+        <div>
+          <strong style="font-size:0.86rem; color:#0f172a; display:block; margin-bottom:8px;">🎯 ¿Qué hacer en este lugar?</strong>
+          <div id="sheetActivitiesList" class="activities-list"></div>
+        </div>
+      </div>
+
+      <div class="sheet-footer">
+        <a id="btnNavigateMaps" href="#" target="_blank" rel="noopener" class="action-btn-primary">
+          🗺️ Cómo Llegar (Google Maps / Waze)
+        </a>
+        <a id="btnBookingLink" href="#" target="_blank" rel="noopener" class="action-btn-secondary hidden">
+          📅 Sitio Oficial / Reservar Visita
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <script src="./js/offline-seed.js"></script>
+  <script src="./js/data-client.js"></script>
+  <script src="./js/que-hacer.js"></script>
+</body>
+</html>

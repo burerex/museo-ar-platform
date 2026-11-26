@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="0 0 800 800">
+  <rect width="800" height="800" fill="#F8FAFC"/>
+  <rect x="28" y="28" width="744" height="744" fill="none" stroke="#0F172A" stroke-width="14"/>
+  <rect x="54" y="54" width="692" height="692" fill="none" stroke="#0284C7" stroke-width="5"/>
+  <!-- High-contrast architectural grid & asymmetric emblems -->
+  <g fill="#0F172A">
+    <rect x="95" y="95" width="160" height="160" rx="18"/>
+    <circle cx="175" cy="175" r="46" fill="#38BDF8"/>
+    <rect x="155" y="155" width="40" height="40" fill="#0F172A"/>
+
+    <polygon points="400,100 520,255 280,255" fill="#0284C7"/>
+    <polygon points="400,145 470,235 330,235" fill="#F8FAFC"/>
+
+    <rect x="545" y="95" width="160" height="70" fill="#F59E0B"/>
+    <rect x="545" y="185" width="100" height="70" fill="#0F172A"/>
+    <circle cx="675" cy="220" r="30" fill="#0284C7"/>
+  </g>
+  <!-- Center emblem -->
+  <g>
+    <rect x="130" y="305" width="540" height="250" rx="22" fill="#0F172A"/>
+    <polygon points="180,350 280,430 180,510" fill="#F59E0B"/>
+    <rect x="315" y="355" width="165" height="36" fill="#38BDF8"/>
+    <rect x="315" y="412" width="305" height="28" fill="#F8FAFC"/>
+    <rect x="315" y="460" width="235" height="28" fill="#94A3B8"/>
+    <circle cx="600" cy="373" r="24" fill="#F59E0B"/>
+  </g>
+  <!-- Bottom asymmetric visual anchors -->
+  <g>
+    <polygon points="110,600 180,600 110,700" fill="#0284C7"/>
+    <rect x="610" y="600" width="90" height="90" fill="#0F172A"/>
+    <polygon points="655,615 685,675 625,675" fill="#F59E0B"/>
+  </g>
+  <text x="400" y="645" text-anchor="middle" font-family="Arial, sans-serif" font-size="38" font-weight="bold" fill="#0F172A" letter-spacing="3">OBRA 02 · GALERIA</text>
+  <text x="400" y="692" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" fill="#0284C7" letter-spacing="3">MENU INTERACTIVO · TARGET #1</text>
+</svg>

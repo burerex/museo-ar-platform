@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>MuseoAR · Plataforma Espacial de Turismo, Arqueología y Comercio</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./css/styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+  <!-- Navegación Architectural Header -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+      </div>
+      <div>
+        <div style="display:flex; align-items:center; gap:7px;">
+          <span>MuseoAR</span>
+          <span class="brand-badge">Spatial AR 2.0</span>
+        </div>
+        <span class="brand-sub">Barquisimeto &middot; Coro &middot; Plataforma WebAR</span>
+      </div>
+    </div>
+
+    <nav class="nav-links" aria-label="Navegación principal">
+      <a href="./index.html" class="active">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 22h18"/><path d="M6 18v-7"/><path d="M10 18v-7"/><path d="M14 18v-7"/><path d="M18 18v-7"/><polygon points="12 2 20 7 4 7 12 2"/></svg>
+        <span>Inicio</span>
+      </a>
+      <a href="./que-hacer.html">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+        <span>Qué Hacer</span>
+      </a>
+      <a href="./cazador.html">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+        <span>Cazador 360°</span>
+      </a>
+      <a href="./map.html">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+        <span>Mapa</span>
+      </a>
+      <a href="./ar.html?museumId=museo-arqueologia-yuma-kasti">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" y1="12" x2="17" y2="12"/></svg>
+        <span>Escáner AR</span>
+      </a>
+      <a href="./markers.html">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+        <span>Marcadores</span>
+      </a>
+      <a href="./superadmin.html" class="nav-cta-dark">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>Estudio &amp; Admin</span>
+      </a>
+    </nav>
+  </header>
+
+  <!-- Modal Guía de Bienvenida -->
+  <div id="onboardingModal" class="onboarding-backdrop hidden">
+    <div class="onboarding-card">
+      <button type="button" id="closeOnboardingBtn" class="onboarding-close-btn" aria-label="Cerrar">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+      <div class="onboarding-badge">Guía Rápida del Sistema</div>
+      <h2 class="onboarding-title">Realidad Aumentada Espacial sin Instalaciones</h2>
+      <p class="onboarding-sub">
+        Reconocimiento de piezas museísticas sobre mesa, turismo georreferenciado 360° y promociones comerciales locales directo en tu navegador.
+      </p>
+
+      <div class="onboarding-grid">
+        <div class="onboarding-item">
+          <div class="onboarding-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/></svg>
+          </div>
+          <div class="onboarding-text">
+            <strong>Escaneo Físico de Piezas</strong>
+            <p>Apunta a cuadros, vitrales o la pieza Yumá Kastí sobre mesa para activar animaciones holográficas sin fondo.</p>
+          </div>
+        </div>
+
+        <div class="onboarding-item">
+          <div class="onboarding-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+          </div>
+          <div class="onboarding-text">
+            <strong>Modo Silencio Litúrgico</strong>
+            <p>Suprime audios automáticamente durante horarios de misa en templos dejando subtítulos accesibles.</p>
+          </div>
+        </div>
+
+        <div class="onboarding-item">
+          <div class="onboarding-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+          </div>
+          <div class="onboarding-text">
+            <strong>Radar 360° Ciudad &amp; Promos</strong>
+            <p>Ubica monumentos y comercios cercanos guiados por GPS real y brújula estabilizada en el cielo.</p>
+          </div>
+        </div>
+
+        <div class="onboarding-item">
+          <div class="onboarding-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/></svg>
+          </div>
+          <div class="onboarding-text">
+            <strong>Estudio WebAR In-Browser</strong>
+            <p>Captura fotos con detección de bordes, genera animaciones holográficas y compila mapas .mind al instante.</p>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:1.15rem;">
+        <button type="button" id="startExploreBtn" class="btn btn-primary btn-block">Comenzar Exploración</button>
+      </div>
+    </div>
+  </div>
+
+  <main class="page-wrap">
+    <section class="hero-split">
+      <!-- Columna Principal: Selector de Exhibiciones & Lanzador -->
+      <div>
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <span class="section-kicker"><span class="status-dot"></span> Sistema Activo &middot; Barquisimeto &amp; Coro</span>
+          <button type="button" id="openHelpBtn" class="btn-help-pill">Cómo funciona</button>
+        </div>
+
+        <h1 class="hero-headline">
+          Realidad aumentada espacial para <span class="text-muted-accent">cultura, turismo y comercio</span>
+        </h1>
+        <p class="subtitle">
+          Escanea piezas arqueológicas sobre mesa, vitrales patrimoniales y monumentos urbanos con audioguías multilingües, o explora comercios georreferenciados en 360°.
+        </p>
+
+        <!-- Exhibición Destacada: Pieza Arqueológica Yumá Kastí -->
+        <div class="spotlight-card">
+          <img src="./demo/yuma-kasti-target.jpg" alt="Pieza Arqueológica Yumá Kastí" class="spotlight-thumb" />
+          <div style="flex:1; min-width:0;">
+            <div style="display:flex; align-items:center; gap:6px; margin-bottom:3px; flex-wrap:wrap;">
+              <span style="font-size:0.65rem; font-weight:700; letter-spacing:0.06em; color:#fbbf24; text-transform:uppercase;">Exhibición Destacada</span>
+              <span class="mono-num" style="font-size:0.65rem; padding:1px 6px; border-radius:4px; background:rgba(16,185,129,0.18); color:#34d399; border:1px solid rgba(16,185,129,0.35);">.MIND DUAL LISTO</span>
+            </div>
+            <strong style="font-size:0.96rem; display:block; color:#ffffff;">Pieza Arqueológica Yumá Kastí &middot; Sol y Luna</strong>
+            <p style="font-size:0.77rem; color:#a1a1aa; margin-top:2px; line-height:1.35;">
+              Apunta la cámara a la figura sobre la mesa para reproducir su holograma en loop sin fondo girando sobre la pieza.
+            </p>
+          </div>
+          <a href="./ar.html?museumId=museo-arqueologia-yuma-kasti" class="btn btn-amber btn-sm" style="flex-shrink:0;">
+            Escanear Pieza
+          </a>
+        </div>
+
+        <!-- Selector y Centro de Lanzamiento -->
+        <div class="experience-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.55rem; gap:8px;">
+            <label for="museumSelect" style="margin:0; font-size:0.84rem;">Sitio o Exhibición Seleccionada</label>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <span id="mindReadyBadge" class="badge badge-ok hidden">Mapa .mind activo</span>
+              <span id="ceremonyBadge" class="badge badge-warn hidden">Modo Silencio</span>
+            </div>
+          </div>
+
+          <select id="museumSelect" style="margin-bottom:0.6rem;">
+            <option value="museo-arqueologia-yuma-kasti">Pieza Arqueológica Yumá Kastí · Sol y Luna (Barquisimeto, Lara)</option>
+          </select>
+          <p id="museumDesc" style="font-size:0.8rem; color:var(--muted); margin-bottom:0.95rem; min-height:1.2em;">
+            Cargando detalles del sitio...
+          </p>
+
+          <div class="action-grid-buttons">
+            <a id="launchArBtn" href="./ar.html?museumId=museo-arqueologia-yuma-kasti" class="btn btn-primary btn-block">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+              <span>Abrir Escáner AR (Físico)</span>
+            </a>
+            <a id="launchAirBtn" href="./ar.html?museumId=museo-arqueologia-yuma-kasti&air=1" class="btn btn-ghost btn-block">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/></svg>
+              <span>Proyectar en el Aire</span>
+            </a>
+            <a href="./que-hacer.html" class="btn btn-ghost btn-block">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+              <span>Qué Hacer en Barquisimeto</span>
+            </a>
+            <a href="./cazador.html" class="btn btn-ghost btn-block">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+              <span>Cazador Comercial 360°</span>
+            </a>
+          </div>
+
+          <div style="margin-top:0.85rem; padding-top:0.85rem; border-top:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" id="downloadOfflineBtn" class="btn btn-ghost btn-sm">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span>Descargar Offline Wi-Fi</span>
+              </button>
+              <a href="./map.html" class="btn btn-ghost btn-sm">Ver Mapa</a>
+            </div>
+            <span id="offlineDownloadStatus" style="font-size:0.76rem; color:var(--success); font-weight:600;"></span>
+          </div>
+
+          <!-- QR Acceso Móvil (si hay servidor local activo) -->
+          <div id="wifiMobileBox" class="alert alert-ok hidden" style="margin-top:0.85rem; margin-bottom:0; display:flex; gap:1rem; align-items:center; flex-wrap:wrap;">
+            <div id="wifiQrCode" style="background:#fff; padding:6px; border-radius:8px; flex-shrink:0;"></div>
+            <div style="flex:1; min-width:180px;">
+              <strong style="font-size:0.82rem;">Abrir desde el teléfono:</strong>
+              <div id="wifiMobileUrl" class="mono-num" style="margin-top:0.2rem; font-size:0.74rem; word-break:break-all;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Columna Derecha: Alertas, Aliados y Acceso -->
+      <div style="display:flex; flex-direction:column; gap:1rem;">
+        <!-- Alertas de Proximidad -->
+        <div id="pushPromptBar" class="push-alert-card" style="margin-bottom:0;">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <div style="width:34px; height:34px; border-radius:9px; background:var(--surface-muted); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            </div>
+            <div>
+              <strong style="font-size:0.84rem; display:block; color:var(--ink);">Alertas de Proximidad</strong>
+              <small style="color:var(--muted); font-size:0.74rem;">Avisos automáticos al acercarte a sitios o comercios.</small>
+            </div>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button type="button" id="enablePushBtn" class="btn btn-primary btn-sm">Activar</button>
+            <button type="button" id="testPushBtn" class="btn btn-ghost btn-sm">Probar</button>
+          </div>
+        </div>
+
+        <!-- Patrocinantes y Ecosistema -->
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
+            <strong style="font-size:0.9rem; font-weight:700; color:var(--ink);">Aliados y Ecosistema Comercial</strong>
+            <span class="pill">Lara &middot; Falcón</span>
+          </div>
+          <div class="sponsors-grid" id="sponsorsCarousel">
+            <div class="sponsor-card">
+              <div>
+                <span class="sp-badge">Arqueología AR</span>
+                <strong>Exhibición Yumá Kastí</strong>
+                <p>Holograma flotante sin fondo girando sobre la pieza física.</p>
+              </div>
+              <a href="./ar.html?museumId=museo-arqueologia-yuma-kasti" class="btn btn-primary btn-sm">Escanear</a>
+            </div>
+            <div class="sponsor-card">
+              <div>
+                <span class="sp-badge">Destacado VIP</span>
+                <strong>Hamburguesas Pertutti</strong>
+                <p>2x1 Doble Smash en Nueva Segovia vía MiPedidoDigital.</p>
+              </div>
+              <a href="./cazador.html" class="btn btn-ghost btn-sm">Ver 360°</a>
+            </div>
+            <div class="sponsor-card">
+              <div>
+                <span class="sp-badge">Ecosistema Digital</span>
+                <strong>MiPedidoDigital &amp; PagoMaster</strong>
+                <p>Carta digital autogestionada y cobros en Bs. / divisas.</p>
+              </div>
+              <a href="https://MiPedidoDigital.online" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">Abrir</a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Registro y Acceso -->
+        <div class="card">
+          <div id="authLoggedOut">
+            <div class="tabs">
+              <button type="button" class="tab-btn active" id="tabRegister">Crear Pase</button>
+              <button type="button" class="tab-btn" id="tabLogin">Ya soy afiliado</button>
+            </div>
+
+            <div id="authAlert" class="alert hidden"></div>
+
+            <form id="registerForm">
+              <div class="row-2">
+                <div class="form-group">
+                  <label for="regName">Nombre</label>
+                  <input type="text" id="regName" placeholder="Juan Pérez" required />
+                </div>
+                <div class="form-group">
+                  <label for="regLang">Idioma guía</label>
+                  <select id="regLang">
+                    <option value="es">Español (ES)</option>
+                    <option value="en">English (EN)</option>
+                    <option value="pt">Português (PT)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="row-2">
+                <div class="form-group">
+                  <label for="regEmail">Correo electrónico</label>
+                  <input type="email" id="regEmail" placeholder="correo@ejemplo.com" required />
+                </div>
+                <div class="form-group">
+                  <label for="regPassword">Contraseña</label>
+                  <input type="password" id="regPassword" placeholder="Mín. 4 caracteres" minlength="4" required />
+                </div>
+              </div>
+              <button type="submit" class="btn btn-primary btn-block">Activar Pase Gratuito</button>
+            </form>
+
+            <form id="loginForm" class="hidden">
+              <div class="form-group">
+                <label for="loginEmail">Correo registrado</label>
+                <input type="email" id="loginEmail" placeholder="tu@correo.com" required />
+              </div>
+              <div class="form-group">
+                <label for="loginPassword">Contraseña</label>
+                <input type="password" id="loginPassword" placeholder="Tu contraseña" required />
+              </div>
+              <button type="submit" class="btn btn-primary btn-block">Iniciar Sesión</button>
+            </form>
+          </div>
+
+          <div id="authLoggedIn" class="hidden">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
+              <div>
+                <strong id="userName" style="font-size:0.95rem;">Visitante</strong>
+                <small id="userEmail" style="display:block; color:var(--muted); font-size:0.76rem;"></small>
+              </div>
+              <span id="userPoints" class="pill mono-num">50 pts</span>
+            </div>
+            <div class="alert alert-ok" style="font-size:0.8rem; margin-bottom:0.75rem;">
+              <strong>Pase Activo:</strong> Acceso completo a todas las exhibiciones y recorridos AR.
+            </div>
+            <button type="button" id="logoutBtn" class="btn btn-ghost btn-sm btn-block">Cerrar Sesión</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Barra Inferior Compacta (Obsidian, cero solapamiento) -->
+  <aside class="bottom-floating-ticker">
+    <div class="ticker-content" id="homeBottomTicker">
+      <div style="display:flex; align-items:center; gap:8px; overflow:hidden;">
+        <span class="ticker-badge" id="homeTickerBadge">ARQUEOLOGÍA AR</span>
+        <span class="ticker-text" id="homeTickerText">Exhibición Yumá Kastí · Apunta la cámara a la pieza sobre mesa</span>
+      </div>
+      <a href="./ar.html?museumId=museo-arqueologia-yuma-kasti" class="ticker-btn" id="homeTickerBtn">Abrir Escáner</a>
+    </div>
+  </aside>
+
+  <script src="./js/offline-seed.js"></script>
+  <script src="./js/data-client.js"></script>
+  <script src="./js/home.js"></script>
+</body>
+</html>
