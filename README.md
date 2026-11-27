@@ -105,3 +105,13 @@ Consulta [versiones/README.md](./versiones/README.md) para acceder a cada presen
 - **Lanzador con selector de navegador (`ABRIR_WEBAPPS_MUSEOAR.command`, también accesible en Escritorio)**: te permite elegir el navegador (**Google Chrome**, **Firefox**, **Safari**, **Brave Browser** o **Microsoft Edge**) y abrir en pestañas todas las Web Apps o cualquiera individual (Portal, Yumá Kastí AR, Gestión Superadmin/Estudio AR, Admin CMS, Cazador 360°, Qué Hacer Barquisimeto, Mapa, Web Local Offline o GitHub + Vercel).
 - **Carpeta documentada [`ACCESOS_Y_ENLACES/`](./ACCESOS_Y_ENLACES/README.md)**: contiene accesos directos `.webloc` de 1 clic para cada Web App, versión Cloud Vercel, página de gestión Superadmin (`PIN 7777`), Panel Vercel, Repositorio GitHub en la web, Releases `.dmg`/`.exe` y enlaces locales al repositorio Git (`.git` y script `14_Ver_Estado_Git_Local.command`).
 
+---
+
+## Seguridad, Privacidad, Cumplimiento Normativo y Gastos Pre-Lanzamiento
+
+Antes de habilitar Neon Postgres públicamente o recibir pagos reales de usuarios y comercios, consulta obligatoriamente la auditoría verificada del código actual y el checklist internacional en:
+- **[AUDITORIA_SEGURIDAD_Y_CUMPLIMIENTO.md](./AUDITORIA_SEGURIDAD_Y_CUMPLIMIENTO.md)** (`/Users/gustavoandueza/.gemini/antigravity/scratch/museo-ar-platform/AUDITORIA_SEGURIDAD_Y_CUMPLIMIENTO.md`)
+- **Regla Global Obligatoria (todas tus apps):** `/Users/gustavoandueza/.gemini/GEMINI.md`
+- **Reglas del Proyecto:** `/Users/gustavoandueza/.gemini/antigravity/scratch/museo-ar-platform/GEMINI.md` y `.agents/rules/prelaunch-security-privacy.md`
+- **Bitácora Cronológica Completa:** `/Users/gustavoandueza/.gemini/antigravity/scratch/museo-ar-platform/BITACORA.md`
+

@@ -37,9 +37,20 @@ Esta carpeta concentra en un solo lugar todos los accesos directos para abrir el
 | `14_Ver_Estado_Git_Local.command` | Terminal rápida para consultar `git remote -v`, últimos commits y `git status` | Local (`origin -> burerex/museo-ar-platform`) |
 | `15_Web_Local_Offline` | Acceso a la versión web estática local (`abrir-en-navegador.html`, 0 servidores) | `../versiones/4-version-web-local-simple` |
 | `16_App_Nativa_Mac` | Acceso directo a `MuseoAR Studio.app` (Electron `app://museoar/`) | `../versiones/1-version-mac` |
+| `17_Auditoria_Seguridad_Cumplimiento.md` | **Auditoría real de vulnerabilidades, normas internacionales, consentimiento, edad y comisiones** | `../AUDITORIA_SEGURIDAD_Y_CUMPLIMIENTO.md` |
 
 ---
 
 ## 3. Accesos Directos Creados en el Escritorio (`~/Desktop`)
-- **`~/Desktop/MuseoAR_Proyecto`** -> Enlace directo a toda la carpeta maestra del proyecto.
-- **`~/Desktop/ABRIR_WEBAPPS_MUSEOAR.command`** -> Lanzador directo en el Escritorio para elegir navegador y abrir al instante cualquier Web App o página de gestión.
+- **`/Users/gustavoandueza/Desktop/MuseoAR_Proyecto`** -> Enlace directo a toda la carpeta maestra del proyecto (`/Users/gustavoandueza/.gemini/antigravity/scratch/museo-ar-platform`).
+- **`/Users/gustavoandueza/Desktop/ABRIR_WEBAPPS_MUSEOAR.command`** -> Lanzador directo en el Escritorio para elegir navegador y abrir al instante cualquier Web App o página de gestión.
+
+---
+
+## 4. Rutas Completas de Reglas Obligatorias y Documentación
+- **Regla Global (todas las apps):** `/Users/gustavoandueza/.gemini/GEMINI.md`
+- **Reglas del Proyecto:** `/Users/gustavoandueza/.gemini/antigravity/scratch/museo-ar-platform/GEMINI.md` y `/Users/gustavoandueza/.gemini/antigravity/scratch/museo-ar-platform/.agents/rules/prelaunch-security-privacy.md`
+- **Auditoría de Seguridad & Cumplimiento:** `/Users/gustavoandueza/.gemini/antigravity/scratch/museo-ar-platform/AUDITORIA_SEGURIDAD_Y_CUMPLIMIENTO.md`
+- **Bitácora Técnica:** `/Users/gustavoandueza/.gemini/antigravity/scratch/museo-ar-platform/BITACORA.md`
+- **Manual Principal (`README.md`):** `/Users/gustavoandueza/.gemini/antigravity/scratch/museo-ar-platform/README.md`
+- **Manual Superadmin AR (artefacto):** `/Users/gustavoandueza/.gemini/antigravity/brain/706907f7-99b4-48df-acd5-701017df2ee7/manual_superadmin_ar.md`

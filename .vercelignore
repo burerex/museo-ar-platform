@@ -6,6 +6,7 @@ electron
 dist
 versiones
 ACCESOS_Y_ENLACES
+.agents
 .github
 .git
 .DS_Store
