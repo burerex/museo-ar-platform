@@ -5,7 +5,9 @@ scripts
 electron
 dist
 versiones
+ACCESOS_Y_ENLACES
 .github
 .git
 .DS_Store
 *.md
+*.command

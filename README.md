@@ -96,3 +96,12 @@ Consulta [versiones/README.md](./versiones/README.md) para acceder a cada presen
 3. **`versiones/3-version-web-produccion/`**: Web App HTTPS pública en Vercel + PWA instalable.
 4. **`versiones/4-version-web-local-simple/`**: Apertura directa estática (`abrir-en-navegador.html`) con cero procesos Node.
 5. **`versiones/5-version-principal-repo/`**: Código fuente maestro sincronizado con `origin/main` y enlace en Finder `~/Projects/museo-ar-platform`.
+
+---
+
+## Accesos Directos desde Escritorio y Carpeta del Proyecto
+
+- **Enlace directo en Escritorio (`~/Desktop/MuseoAR_Proyecto`)**: abre directamente la carpeta maestra del proyecto en Finder.
+- **Lanzador con selector de navegador (`ABRIR_WEBAPPS_MUSEOAR.command`, también accesible en Escritorio)**: te permite elegir el navegador (**Google Chrome**, **Firefox**, **Safari**, **Brave Browser** o **Microsoft Edge**) y abrir en pestañas todas las Web Apps o cualquiera individual (Portal, Yumá Kastí AR, Gestión Superadmin/Estudio AR, Admin CMS, Cazador 360°, Qué Hacer Barquisimeto, Mapa, Web Local Offline o GitHub + Vercel).
+- **Carpeta documentada [`ACCESOS_Y_ENLACES/`](./ACCESOS_Y_ENLACES/README.md)**: contiene accesos directos `.webloc` de 1 clic para cada Web App, versión Cloud Vercel, página de gestión Superadmin (`PIN 7777`), Panel Vercel, Repositorio GitHub en la web, Releases `.dmg`/`.exe` y enlaces locales al repositorio Git (`.git` y script `14_Ver_Estado_Git_Local.command`).
+

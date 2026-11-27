@@ -7,8 +7,8 @@
     "start": "node server/index.js",
     "dev": "node --watch server/index.js",
     "app:start": "electron .",
-    "app:build:mac": "electron-builder --mac",
-    "app:build:win": "electron-builder --win",
+    "app:build:mac": "electron-builder --mac --publish never",
+    "app:build:win": "electron-builder --win --publish never",
     "typecheck": "tsc --noEmit",
     "build": "npm run typecheck",
     "test:smoke": "node scripts/smoke-test.js"

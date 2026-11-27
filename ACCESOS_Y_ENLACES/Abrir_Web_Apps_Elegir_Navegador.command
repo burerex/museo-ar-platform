@@ -1,0 +1,1 @@
+../ABRIR_WEBAPPS_MUSEOAR.command
