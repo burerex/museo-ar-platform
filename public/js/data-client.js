@@ -201,11 +201,60 @@ window.DataClient = (() => {
     }
   }
 
+  async function optimizeImageBlobUnder100KB(blob, maxBytes = 98 * 1024) {
+    try {
+      if (!blob || !String(blob.type || '').startsWith('image/') || blob.size <= maxBytes) {
+        return blob;
+      }
+      const objectUrl = URL.createObjectURL(blob);
+      try {
+        const img = await new Promise((resolve, reject) => {
+          const el = new Image();
+          el.onload = () => resolve(el);
+          el.onerror = reject;
+          el.src = objectUrl;
+        });
+        const dims = [1080, 900, 720, 540];
+        const quals = [0.78, 0.66, 0.54, 0.42];
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return blob;
+        let best = blob;
+        for (const maxSide of dims) {
+          let w = img.naturalWidth || img.width || maxSide;
+          let h = img.naturalHeight || img.height || maxSide;
+          if (w > maxSide || h > maxSide) {
+            const ratio = Math.min(maxSide / w, maxSide / h);
+            w = Math.max(1, Math.round(w * ratio));
+            h = Math.max(1, Math.round(h * ratio));
+          }
+          canvas.width = w;
+          canvas.height = h;
+          ctx.clearRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          for (const q of quals) {
+            const candidate = await new Promise((res) => canvas.toBlob(res, 'image/webp', q));
+            if (candidate && candidate.size < best.size) best = candidate;
+            if (candidate && candidate.size <= maxBytes) return candidate;
+          }
+        }
+        return best;
+      } finally {
+        URL.revokeObjectURL(objectUrl);
+      }
+    } catch {
+      return blob;
+    }
+  }
+
   async function uploadMediaBlob(blob, filename, mimeType) {
+    const safeBlob = await optimizeImageBlobUnder100KB(blob);
+    const finalMime = safeBlob.type || mimeType || 'application/octet-stream';
+    const finalName = finalMime === 'image/webp' ? filename.replace(/\.[^.]+$/, '') + '.webp' : filename;
     if (canUseHttpApi()) {
       try {
         const fd = new FormData();
-        const file = new File([blob], filename, { type: mimeType || blob.type || 'application/octet-stream' });
+        const file = new File([safeBlob], finalName, { type: finalMime });
         fd.append('file', file);
         const res = await fetch('./api/media', { method: 'POST', body: fd });
         if (res.ok) {
@@ -217,7 +266,7 @@ window.DataClient = (() => {
       }
     }
     const key = `media-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-    const idbUrl = await saveBlobAsset(key, blob);
+    const idbUrl = await saveBlobAsset(key, safeBlob);
     return { url: idbUrl, storage: 'indexeddb' };
   }
 

@@ -1003,11 +1003,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     let imageUrl = './demo/burger-clean.jpg';
     const fileInput = document.getElementById('pImageFile');
     if (fileInput?.files?.[0]) {
-      imageUrl = await new Promise((res) => {
-        const reader = new FileReader();
-        reader.onload = () => res(reader.result);
-        reader.readAsDataURL(fileInput.files[0]);
-      });
+      const up = await window.DataClient.uploadMediaBlob(
+        fileInput.files[0],
+        fileInput.files[0].name || 'promo.webp',
+        fileInput.files[0].type || 'image/webp'
+      );
+      imageUrl = up.url;
     }
     const payload = {
       id: `promo-${Date.now().toString(36)}`,
